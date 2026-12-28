@@ -1,10 +1,8 @@
 import type { Answers, Api, Query } from "@/core/api";
-import { periodCsv } from "@/core/csv";
 import { today } from "@/core/dates";
-import { apply, isEmpty, run } from "@/core/engine";
 import { sampleState } from "@/core/sample";
 import type { State } from "@/core/types";
-import { byTime, projectSummary } from "@/core/views";
+import { answerFrom, runOn } from "@/core/whole-state";
 import type { Command } from "@/core/commands";
 
 // The demo's "server": the same rules (core/), with everything in this browser's storage.
@@ -61,50 +59,16 @@ export function browserApi({ storage, timeZone, language, now = () => new Date()
 
   const execute = (command: Command, preview = false, byVisitor = true) => {
     const saved = load();
-    const env = { now: now().toISOString(), newId: () => crypto.randomUUID() };
-    const result = run(saved.state, command, env);
-    if (!result.ok) return result;
-    if (!preview && !isEmpty(result.changes)) {
-      save({
-        ...saved,
-        changed: saved.changed || byVisitor,
-        state: apply(saved.state, result.changes),
-      });
-    }
-    return {
-      ok: true as const,
-      ...(result.effect && { effect: result.effect }),
-      ...(isEmpty(result.changes) && { unchanged: true as const }),
-    };
+    const { result, state } = runOn(saved.state, command, now().toISOString());
+    if (state && !preview) save({ ...saved, changed: saved.changed || byVisitor, state });
+    return result;
   };
 
   const answer = (query: Query): Answers[Query["type"]] => {
-    if (query.type === "base") {
-      execute({ type: "periods.ensure" }, false, false);
-      const { entries: _entries, ...base } = load().state;
-      return { ...base, now: now().toISOString() };
-    }
-    const { projects, periods, entries } = load().state;
-    if (query.type === "entries") {
-      return entries
-        .filter((e) => query.from <= e.day && e.day <= query.to)
-        .filter((e) => !query.projectId || e.projectId === query.projectId)
-        .sort(byTime);
-    }
-    if (query.type === "summary") {
-      return projectSummary(
-        query.projectId,
-        periods,
-        entries.filter((e) => e.projectId === query.projectId),
-      );
-    }
-    const period = periods.find((p) => p.id === query.periodId);
-    const project = projects.find((p) => p.id === period?.projectId);
-    if (!period || !project) throw new Error("period not found");
-    const inside = entries
-      .filter((e) => e.projectId === project.id && period.start <= e.day && e.day <= period.end)
-      .sort(byTime);
-    return periodCsv(project, period, inside, query.language);
+    if (query.type === "base") execute({ type: "periods.ensure" }, false, false);
+    const found = answerFrom(load().state, query, now().toISOString());
+    if (!found) throw new Error("not found");
+    return found;
   };
 
   const api: Api = {
