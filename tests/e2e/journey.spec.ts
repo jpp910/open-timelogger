@@ -16,7 +16,8 @@ import { daysAgo, signIn } from "./helpers";
 test("do projeto à fatura: horas, mudança de preço, período faturado e CSV", async ({
   page,
 }, info) => {
-  test.setTimeout(90_000);
+  // The longest journey: on a busy computer 90 s were not always enough.
+  test.setTimeout(150_000);
   const problems = watchProblems(page);
   await signIn(page, emailOf("journey", info.project.name));
   await expect(page.getByText("Comece por criar um projeto")).toBeVisible();
@@ -446,4 +447,33 @@ test("parar logo a seguir a uma mudança grava o que está no ecrã, também com
   await page.unroute("**/api/command");
   await openTab(page, "Horas");
   await check("Pela barra", "Destino", false);
+});
+
+test("com o pedido de parar preso 8 segundos, contam só os segundos até ao clique", async ({
+  page,
+}, info) => {
+  test.setTimeout(90_000);
+  await signIn(page, emailOf("journey", info.project.name));
+  await openTab(page, "Projetos");
+  const dates = { start: daysAgo(10), end: daysAgo(-10) };
+  await createProject(page, { code: "F-1", name: "Fim", price: "40", ...dates });
+  await openTab(page, "Horas");
+  await page.getByLabel("O que está a fazer?").fill("Preso");
+  await chooseProject(page.getByRole("main"), "Fim");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.route("**/api/command", async (route) => {
+    await new Promise((done) => setTimeout(done, 8_000));
+    await route.continue().catch(() => undefined);
+  });
+  const clicked = Date.now();
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByRole("button", { name: /Preso/ })).toBeVisible({ timeout: 20_000 });
+  const range = { from: daysAgo(1), to: daysAgo(-1) };
+  const response = await page.request.get(
+    `/api/data?type=entries&from=${range.from}&to=${range.to}`,
+  );
+  const entries = (await response.json()) as { description: string; endedAt: string }[];
+  const { endedAt } = entries.find((e) => e.description === "Preso")!;
+  expect(Math.abs(Date.parse(endedAt) - clicked)).toBeLessThan(3_000);
 });

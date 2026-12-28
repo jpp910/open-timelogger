@@ -45,7 +45,7 @@ function shownTimer(timer: Timer | null, edits: Edits): Timer | null {
  * was shown, or the timer keeps running and the screen says why.
  */
 export function RunningTimerProvider({ children }: { children: React.ReactNode }) {
-  const { base, act, latest } = useApp();
+  const { base, act, latest, now } = useApp();
   const t = useTranslations("Hours");
   const startedAt = base.timer?.startedAt;
   // By timer: what was being written in one never passes to another.
@@ -145,12 +145,17 @@ export function RunningTimerProvider({ children }: { children: React.ReactNode }
       },
       stop: async (seconds) => {
         if (!startedAt || ending) return;
+        // Now, and not when the request goes or arrives: the connection may be slow.
+        const pressedAt = new Date(now()).toISOString();
         await end(async (before) => {
           // A change made just before was not saved: the person has to see it first.
           if (!before) return false;
           const { values, was } = request(startedAt, true);
           const text = t("stopped", { duration: duration(Math.floor((seconds ?? 0) / 60)) });
-          const result = await act({ type: "timer.stop", startedAt, ...values, was }, text);
+          const result = await act(
+            { type: "timer.stop", startedAt, pressedAt, ...values, was },
+            text,
+          );
           return result.ok || failed(startedAt, result.error);
         });
       },
@@ -159,7 +164,7 @@ export function RunningTimerProvider({ children }: { children: React.ReactNode }
         await end(async () => (await act({ type: "timer.discard", startedAt })).ok);
       },
     };
-  }, [base.timer, startedAt, edits, ending, act, latest, change, t]);
+  }, [base.timer, startedAt, edits, ending, act, latest, now, change, t]);
 
   return <Context value={value}>{children}</Context>;
 }

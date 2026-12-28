@@ -151,6 +151,17 @@ function openProject(state: State, id: string) {
   return project;
 }
 
+/** How long a Stop may take to arrive and still count from when it was pressed. */
+export const STOP_DELAY_MS = 2 * 60_000;
+
+/** When Stop was pressed, never in the future nor too far back: a wrong clock changes little. */
+function stopTime(pressedAt: string | undefined, now: string) {
+  if (!pressedAt) return now;
+  const latest = Date.parse(now);
+  const time = Math.min(latest, Math.max(latest - STOP_DELAY_MS, Date.parse(pressedAt)));
+  return new Date(time).toISOString();
+}
+
 /** The running timer with what a screen changed, if it is still as that screen showed it. */
 function changedTimer(
   state: State,
@@ -488,7 +499,7 @@ const HANDLERS: Handlers = {
     return { changes: { ...nothing(), timer } };
   },
 
-  "timer.stop"(state, { type: _type, startedAt, was, ...change }, env) {
+  "timer.stop"(state, { type: _type, startedAt, pressedAt, was, ...change }, env) {
     // Stopped already, here or on another device: the end stays the same.
     if (!state.timer || Date.parse(state.timer.startedAt) !== Date.parse(startedAt)) {
       // Unless this screen had something not saved yet: then it has to know.
@@ -496,10 +507,11 @@ const HANDLERS: Handlers = {
       if (unsaved) throw new Refused(state.timer ? "timerChanged" : "noTimer");
       return { changes: nothing() };
     }
-    const timer = changedTimer(state, state.timer, change, was, env);
+    const pressed = stopTime(pressedAt, env.now);
+    const timer = changedTimer(state, state.timer, change, was, { ...env, now: pressed });
     const project = find(state.projects, timer.projectId);
     // At least one second, even if the server's clock was set back.
-    const end = Math.max(Date.parse(env.now), Date.parse(timer.startedAt) + 1000);
+    const end = Math.max(Date.parse(pressed), Date.parse(timer.startedAt) + 1000);
     const parts = splitByDay(timer.startedAt, new Date(end).toISOString(), timer.timeZone);
     const { all, created } = periodsUntil(state, project, parts.at(-1)!.day, env);
     const changes: Changes = { ...nothing(), timer: null };

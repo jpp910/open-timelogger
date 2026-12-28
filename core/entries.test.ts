@@ -241,3 +241,44 @@ it("de um dia fora de período para outro também fora, o registo mantém o pre�
   w.do(move("2026-12-01"));
   expect(w.state.entries[0]!.rateCents).toBe(4500);
 });
+
+describe("a hora de fim é a do clique em Parar", () => {
+  const stopped = (startedAt: string, pressedAt: string, now: string) => {
+    const timer = {
+      projectId: "p1",
+      description: "",
+      billable: true,
+      startedAt,
+      timeZone: "Europe/Lisbon",
+    };
+    const p = period("a", "2026-12-01", "2026-12-31", 40);
+    const w = world({ projects: [project()], periods: [p], entries: [], timer }, now);
+    w.do({ type: "timer.stop", startedAt, pressedAt });
+    return w.state.entries.map((e) => [e.day, e.startedAt, e.endedAt]);
+  };
+  const nine = "2026-12-10T09:00:00.000Z";
+
+  it("um pedido que demora 45 segundos a chegar não acrescenta 45 segundos", () => {
+    const pressed = "2026-12-10T10:00:00.000Z";
+    expect(stopped(nine, pressed, "2026-12-10T10:00:45.000Z")).toEqual([
+      ["2026-12-10", nine, pressed],
+    ]);
+  });
+
+  it("carregar antes da meia-noite e chegar depois não cria horas no dia seguinte", () => {
+    const pressed = "2026-12-10T23:59:50.000Z";
+    const from = "2026-12-10T22:00:00.000Z";
+    expect(stopped(from, pressed, "2026-12-11T00:00:20.000Z")).toEqual([
+      ["2026-12-10", from, pressed],
+    ]);
+  });
+
+  it("um relógio errado não muda as horas em mais de 2 minutos, nem para o futuro", () => {
+    const now = "2026-12-10T10:00:00.000Z";
+    expect(stopped(nine, "2026-12-10T12:00:00.000Z", now)[0]![2]).toBe(now);
+    expect(stopped(nine, "2026-12-10T07:00:00.000Z", now)[0]![2]).toBe("2026-12-10T09:58:00.000Z");
+    // Started a moment ago: never an end before the start.
+    const start = "2026-12-10T09:59:30.000Z";
+    expect(stopped(start, "2026-12-10T07:00:00.000Z", now)[0]![2]).toBe("2026-12-10T09:59:31.000Z");
+  });
+});

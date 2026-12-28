@@ -91,6 +91,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("timer.stop"),
     startedAt: z.iso.datetime(),
+    /** When Stop was pressed, by the server's clock: the entry ends then, not when this arrives. */
+    pressedAt: z.iso.datetime().optional(),
     /** What the screen showed: the entry gets exactly this, or the timer keeps running. */
     ...z.object(timerFields).partial().shape,
     was,
@@ -107,6 +109,16 @@ export const commandSchema = z.discriminatedUnion("type", [
 
 export type Command = z.infer<typeof commandSchema>;
 export type CommandOf<T extends Command["type"]> = Extract<Command, { type: T }>;
+
+const guarded = new Set<string>(
+  commandSchema.options.filter((o) => "was" in o.shape).map((o) => o.shape.type.value),
+);
+/** What the server accepts from outside: whatever changes a row has to say how it was. */
+export const requestSchema = commandSchema.refine(
+  (command) =>
+    !guarded.has(command.type) ||
+    ("was" in command && command.was !== undefined && Object.keys(command.was).length > 0),
+);
 
 type Needs<C, K extends keyof C> = C & { [P in K]-?: NonNullable<C[P]> };
 type Guarded = {
