@@ -1,6 +1,6 @@
 import { readFile, rename } from "node:fs/promises";
 import path from "node:path";
-import { fromText, writeNew } from "./state-file";
+import { fromText, patiently, writeNew } from "./state-file";
 import { HOURS } from "./store";
 
 /**
@@ -20,6 +20,6 @@ export async function restore(copy: string, folder: string, now = new Date()) {
   if (kept) await writeNew(kept, old!);
   const fresh = `${file}.restore-${stamp}`;
   await writeNew(fresh, text);
-  await rename(fresh, file);
+  await patiently(() => rename(fresh, file));
   return { kept, state };
 }

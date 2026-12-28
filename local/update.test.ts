@@ -1,8 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { readActive, writeActive } from "./config";
-import { openStore } from "./store";
+import { sameDisk } from "./install";
+import { lockUpdate, mustWait, PASS } from "./lock";
 import { hours, place, project } from "./test-helpers";
 import { sumOf, update, type Steps } from "./update";
 
@@ -32,21 +34,34 @@ async function installed(steps: Partial<Steps> = {}) {
   const before = await readFile(p.file, "utf8");
   return {
     ...p,
+    id,
     calls,
     before,
     go: () => update(p.root, all),
     now: () => readFile(p.file, "utf8"),
+    active: () => readActive(p.root),
   };
 }
+type Installed = Awaited<ReturnType<typeof installed>>;
+
+/** The new version starts, does something and does not work well. The old one starts well. */
+const badStart = (p: () => Installed, first: () => Promise<unknown>) => {
+  let tries = 0;
+  return async () => {
+    const version = await p().active();
+    if (tries++ > 0) return { version, problem: null };
+    await first();
+    return { version, problem: "damaged" };
+  };
+};
 
 describe("atualizar", () => {
   it("troca de versão com o programa parado e uma cópia feita antes", async () => {
     const p = await installed();
-    expect(await p.go()).toBe("updated");
+    expect(await p.go()).toEqual({ end: "updated" });
     expect(p.calls).toEqual(["stop", "start v2"]);
-    expect(await readFile(path.join(p.root, "versions", "v2", "timelogger.mjs"), "utf8")).toBe(
-      "// v2",
-    );
+    const program = path.join(p.root, "versions", "v2", "timelogger.mjs");
+    expect(await readFile(program, "utf8")).toBe("// v2");
     const [copy] = await readdir(path.join(p.data, "before-update"));
     expect(await readFile(path.join(p.data, "before-update", copy!), "utf8")).toBe(p.before);
     expect(await p.now()).toBe(p.before);
@@ -56,44 +71,125 @@ describe("atualizar", () => {
     const p = await installed({
       check: async (_v, folder) => ({ ...(await sumOf(folder)), minutes: 79 }),
     });
-    expect(await p.go()).toBe("kept");
-    expect(p.calls).toEqual(["stop", "start v1"]);
+    expect(await p.go()).toEqual({ end: "kept", aside: null });
+    expect(p.calls).toEqual(["stop", "stop", "start v1"]);
     expect(await p.now()).toBe(p.before);
   });
 
-  it("se a versão nova arrancar mal depois de mexer nas horas, voltam as de antes", async () => {
-    const p = await installed();
-    let tries = 0;
-    const calls: string[] = [];
-    const result = await update(p.root, {
-      build: async () => ({ version: "v2", folder: path.join(p.root, "built") }),
-      check: (_v, folder) => sumOf(folder),
-      start: async () => {
-        const version = await readActive(p.root);
-        calls.push(version);
-        if (tries++ === 0) {
-          await openStore(p.data).run(project("Estranho"));
-          return { version, problem: "damaged" };
-        }
-        return { version, problem: null };
-      },
-      stop: async () => undefined,
+  it("horas registadas durante uma atualização que falha não são retiradas", async () => {
+    const p: Installed = await installed({
+      start: badStart(
+        () => p,
+        () => p.store.run(hours(p.id, "11:00", "11:30")),
+      ),
     });
-    expect(result).toBe("kept");
-    expect(calls).toEqual(["v2", "v1"]);
+    expect(await p.go()).toEqual({ end: "kept", aside: null });
+    expect(await p.active()).toBe("v1");
+    expect(await sumOf(p.data)).toMatchObject({ entries: 2, minutes: 110 });
+  });
+
+  it("horas escritas num formato que a versão anterior não lê ficam guardadas à parte", async () => {
+    const newer = '{"app":"open-timelogger","format":2,"hours":"formato novo"}';
+    const p: Installed = await installed({
+      start: badStart(
+        () => p,
+        () => writeFile(p.file, newer),
+      ),
+    });
+    const outcome = await p.go();
+    expect(outcome.end).toBe("kept");
     expect(await p.now()).toBe(p.before);
+    expect(await readFile((outcome as { aside: string }).aside, "utf8")).toBe(newer);
+  });
+
+  it("se a versão nova ficar presa e não se deixar parar, o atalho volta à anterior", async () => {
+    let stops = 0;
+    const p = await installed({
+      start: async () => null,
+      stop: async () => {
+        if (stops++ > 0) throw new Error("preso");
+      },
+    });
+    expect(await p.go()).toEqual({ end: "stopped", aside: null });
+    expect(await p.active()).toBe("v1");
+    expect(await p.now()).toBe(p.before);
+  });
+
+  it("se não houver espaço para a cópia, volta a abrir a versão anterior", async () => {
+    const p = await installed();
+    // A file where the folder of the copies would be: nothing can be written there.
+    await writeFile(path.join(p.data, "before-update"), "");
+    expect(await p.go()).toEqual({ end: "kept", aside: null });
+    expect(p.calls).toEqual(["stop", "stop", "start v1"]);
+    expect(await p.now()).toBe(p.before);
+  });
+
+  it("com as horas estragadas, não atualiza nem mexe nelas", async () => {
+    const p = await installed();
+    await writeFile(p.file, "estragado");
+    expect((await p.go()).end).toBe("stopped");
+    expect(await p.active()).toBe("v1");
+    expect(await p.now()).toBe("estragado");
   });
 
   it("se não conseguir descarregar ou construir, nem chega a parar o programa", async () => {
     const p = await installed({ build: () => Promise.reject(new Error("sem internet")) });
     await expect(p.go()).rejects.toThrow("sem internet");
     expect(p.calls).toEqual([]);
-    expect(await readActive(p.root)).toBe("v1");
+    expect(await p.active()).toBe("v1");
   });
 
   it("sem versão nova, só garante que o programa está aberto", async () => {
     const p = await installed({ build: async () => ({ version: "v1", folder: "" }) });
-    expect(await p.go()).toBe("same");
+    expect(await p.go()).toEqual({ end: "same" });
     expect(p.calls).toEqual(["start v1"]);
+  });
+});
+
+describe("enquanto se atualiza", () => {
+  it("uma segunda atualização é recusada, e depois de acabar já pode haver outra", async () => {
+    const p = await installed();
+    const lock = await lockUpdate(p.root);
+    await expect(p.go()).rejects.toThrow("another update is running");
+    expect(p.calls).toEqual([]);
+    await lock.release();
+    expect((await p.go()).end).toBe("updated");
+    expect(await readdir(p.data)).not.toContain("update.lock");
+  });
+
+  it("o atalho abre durante a construção e espera durante a troca", async () => {
+    const p = await place();
+    const lock = await lockUpdate(p.root);
+    expect(await mustWait(p.root)).toBe(false);
+    await lock.switching();
+    expect(await mustWait(p.root)).toBe(true);
+    // The program started by the update itself has its number.
+    vi.stubEnv(PASS, String(process.pid));
+    expect(await mustWait(p.root)).toBe(false);
+    vi.unstubAllEnvs();
+    await lock.release();
+    expect(await mustWait(p.root)).toBe(false);
+  });
+
+  it("uma atualização interrompida não deixa o atalho bloqueado", async () => {
+    const p = await place();
+    const { pid } = spawnSync(process.execPath, ["-e", ""]);
+    const left = JSON.stringify({ pid, at: Date.now(), switching: true });
+    await writeFile(path.join(p.data, "update.lock"), left);
+    expect(await mustWait(p.root)).toBe(false);
+    await (await lockUpdate(p.root)).release();
+  });
+});
+
+describe("a pasta das cópias", () => {
+  it("não pode ficar no disco das horas, mesmo que o endereço da NAS perca uma barra", () => {
+    const home = "C:\\Users\\me\\open-timelogger";
+    const same = (folder: string) => sameDisk(folder, home, path.win32);
+    expect(same("c:\\copias")).toBe(true);
+    // Without a disk, it is a folder of the current one.
+    const current = path.win32.parse(path.win32.resolve("\\")).root;
+    expect(sameDisk("\\nas\\copias", `${current}horas`, path.win32)).toBe(true);
+    expect(same("\\\\nas\\pasta\\copias")).toBe(false);
+    expect(same("Z:\\copias")).toBe(false);
   });
 });

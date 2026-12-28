@@ -449,12 +449,12 @@
   "Local": {
     "stopped": "O programa está parado e nada do que fizer aqui fica guardado. Abra-o outra vez no atalho Timelogger.",
     "stoppedTimer": "O cronómetro continua a contar. Quando o parar, confirme a hora de fim do registo.",
-    "damaged": "O ficheiro das horas está estragado e a aplicação não o altera. Não mexa na pasta dos dados: reponha a última cópia boa.",
-    "missing": "O ficheiro das horas não está no sítio. A aplicação não cria outro: reponha a última cópia boa.",
-    "newer": "O ficheiro das horas é de uma versão mais nova do programa. Atualize o programa.",
+    "damaged": "O ficheiro das horas está estragado e a aplicação não o altera. Não mexa na pasta dos dados e peça ajuda a quem instalou o programa.",
+    "missing": "O ficheiro das horas não está no sítio e a aplicação não cria outro. Não mexa na pasta dos dados e peça ajuda a quem instalou o programa.",
+    "newer": "O ficheiro das horas é de uma versão mais nova do programa e a aplicação não o altera. Atualize o programa.",
     "unreadable": "Não foi possível ler o ficheiro das horas. A aplicação continua a tentar.",
     "lastCopy": "Última cópia boa: {date}.",
-    "backupFailed": "A cópia de segurança falhou: a pasta das cópias pode estar desligada. A aplicação tenta outra vez de minuto a minuto.",
+    "backupFailed": "A cópia de segurança falhou. As horas novas só estão neste computador. A aplicação tenta outra vez de minuto a minuto.",
     "noCopy": "Ainda não há nenhuma cópia.",
     "backupOff": "As suas horas não têm cópias de segurança: falta indicar a pasta.",
     "newVersion": "O programa foi atualizado.",
@@ -465,10 +465,15 @@
     "updating": "A atualizar o timelogger. Demora uns minutos. Não feche esta janela.",
     "updateSame": "Já tinha a versão mais recente.",
     "updated": "Atualizado. As horas estão iguais. Pode fechar esta janela.",
-    "updateKept": "A versão nova não passou na verificação. Ficou a versão anterior, com as horas como estavam.",
-    "updateFailed": "Não foi possível atualizar. Ficou a versão anterior, com as horas como estavam.",
+    "updateKept": "A versão nova não passou na verificação. Ficou a versão anterior, já aberta, e nenhuma hora foi alterada.",
+    "updateFailed": "Não foi possível atualizar. O programa e as horas não foram alterados.",
     "pressEnter": "Carregue em Enter para fechar.",
     "shortcutOpen": "Timelogger",
-    "shortcutUpdate": "Atualizar Timelogger"
+    "shortcutUpdate": "Atualizar Timelogger",
+    "backupUnreachable": "A pasta das cópias de segurança não responde. As horas novas só estão neste computador. A aplicação tenta outra vez de minuto a minuto.",
+    "clockBehind": "O relógio deste computador está atrasado em relação às últimas horas guardadas. Acerte-o antes de usar o cronómetro.",
+    "updateStopped": "A atualização falhou e o programa ficou fechado. Não mexa na pasta dos dados e peça ajuda a quem instalou o programa. Há uma cópia das horas, feita antes de atualizar, na pasta before-update.",
+    "updateAside": "As horas registadas durante a atualização estão neste ficheiro: {file}",
+    "updatingNow": "O programa está a ser atualizado. Abra-o outra vez daqui a um minuto."
   }
 }

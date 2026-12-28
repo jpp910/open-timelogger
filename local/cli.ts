@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -10,11 +11,12 @@ import pt from "@/messages/pt.json";
 import { startBackups } from "./backup";
 import { places, programOf, readActive, readConfig, type Config } from "./config";
 import { build, install, shortcuts } from "./install";
-import { startProgram, stopProgram, urlOf, whoAnswers } from "./program";
+import { mustWait } from "./lock";
+import { startProgram, stepsOf, stopProgram, urlOf, whoAnswers } from "./program";
 import { restore } from "./restore";
 import { startServer, type Site } from "./server";
 import { openStore } from "./store";
-import { sumOf, update, type Sum } from "./update";
+import { changeVersion, sumOf, update } from "./update";
 
 // The program of the PC edition (docs/LOCAL.md).
 
@@ -50,7 +52,53 @@ async function serve(root: string) {
   const backups = startBackups({ store, dataFolder: data, folder: config.backups });
   const site = readSite(path.join(import.meta.dirname, "site"));
   const version = path.basename(import.meta.dirname);
-  await startServer({ port: config.port, store, backups, site, version });
+  const server = await startServer({ port: config.port, store, backups, site, version });
+  // Asked after having the port: an update that did not see this program is seen here.
+  if (await mustWait(root)) await server.stop();
+}
+
+/**
+ * What an update asks of the new version, with a copy of the hours: that its page opens, that it
+ * finds the same hours and that it saves.
+ */
+async function check(folder: string) {
+  const store = openStore(folder);
+  const backups = startBackups({ store, dataFolder: folder, folder: null });
+  const site = readSite(path.join(import.meta.dirname, "site"));
+  const server = await startServer({ port: 0, store, backups, site, version: "check" });
+  try {
+    const get = async (address: string) => {
+      const response = await fetch(new URL(address, server.url));
+      if (!response.ok) throw new Error(`${address}: ${response.status}`);
+      return response.text();
+    };
+    const page = await get("/");
+    for (const [, address] of page.matchAll(/(?:src|href)="([^"]+)"/g)) await get(address!);
+    const found = await sumOf(folder);
+    const id = randomUUID();
+    const today = new Date().toISOString().slice(0, 10);
+    const period = { start: today, end: today, rateCents: 100, plannedMinutes: null };
+    const values = { code: id.slice(0, 8), name: "Check", color: "navy", notes: "" };
+    const command = {
+      type: "project.create",
+      id,
+      ...values,
+      billable: true,
+      autoPeriods: false,
+      period,
+    };
+    const saved = await fetch(`${server.url}/api/command`, {
+      method: "POST",
+      headers: { Origin: server.url, "Content-Type": "application/json" },
+      body: JSON.stringify({ command }),
+    });
+    if (!((await saved.json()) as { ok?: boolean }).ok) throw new Error("it does not save");
+    if ((await sumOf(folder)).projects !== found.projects + 1) throw new Error("it did not save");
+    return found;
+  } finally {
+    // Also when it fails: open, it would keep the update waiting.
+    await server.stop();
+  }
 }
 
 const show = (url: string) =>
@@ -71,9 +119,11 @@ const textsOf = async (root: string) => {
 
 async function open(root: string) {
   let why = "";
+  let waiting = false;
   try {
     const { port } = await readConfig(root);
-    const found = await startProgram(root);
+    waiting = await mustWait(root);
+    const { found } = waiting ? { found: null } : await startProgram(root);
     if (found && found !== "other") return void show(urlOf(port));
     why = found === "other" ? `port ${port}` : places(root).log;
   } catch (error) {
@@ -83,9 +133,12 @@ async function open(root: string) {
   const t = await textsOf(root);
   const page = path.join(tmpdir(), "timelogger-problem.html");
   const safe = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const reason = waiting
+    ? `<p>${safe(t.updatingNow)}</p>`
+    : `<p>${safe(t.notOpened)}</p><p><code>${safe(why)}</code></p>`;
   writeFileSync(
     page,
-    `<!doctype html><meta charset="utf-8"><title>timelogger</title><body style="font:16px/1.5 system-ui;max-width:36em;margin:4em auto;padding:0 1em"><h1>${safe(t.notOpenedTitle)}</h1><p>${safe(t.notOpened)}</p><p><code>${safe(why)}</code></p>`,
+    `<!doctype html><meta charset="utf-8"><title>timelogger</title><body style="font:16px/1.5 system-ui;max-width:36em;margin:4em auto;padding:0 1em"><h1>${safe(t.notOpenedTitle)}</h1>${reason}`,
   );
   show(pathToFileURL(page).href);
 }
@@ -93,33 +146,26 @@ async function open(root: string) {
 async function runUpdate(root: string) {
   const t = await textsOf(root);
   console.log(`${t.updating}\n`);
-  let outcome: keyof typeof ENDS = "failed";
-  const ENDS = {
-    same: t.updateSame,
-    updated: t.updated,
-    kept: t.updateKept,
-    failed: t.updateFailed,
-  };
+  let message = t.updateFailed;
   try {
     const config = await readConfig(root);
-    outcome = await update(root, {
-      build: () => build(root, config),
-      check: async (version, folder) => {
-        const program = programOf(root, version);
-        const done = spawnSync(process.execPath, [program, "check", folder], { encoding: "utf8" });
-        if (done.status !== 0) throw new Error(done.stderr);
-        return JSON.parse(done.stdout) as Sum;
-      },
-      start: async () => {
-        const found = await startProgram(root);
-        return found === "other" ? null : found;
-      },
-      stop: () => stopProgram(root),
-    });
+    const outcome = await update(
+      root,
+      stepsOf(root, () => build(root, config)),
+    );
+    message = {
+      same: t.updateSame,
+      updated: t.updated,
+      kept: t.updateKept,
+      stopped: t.updateStopped,
+    }[outcome.end];
+    if ("aside" in outcome && outcome.aside) {
+      message += `\n${t.updateAside.replace("{file}", outcome.aside)}`;
+    }
   } catch (error) {
     console.error((error as Error).message);
   }
-  console.log(`\n${ENDS[outcome]}`);
+  console.log(`\n${message}`);
   if (!process.stdin.isTTY) return;
   const line = createInterface({ input: process.stdin, output: process.stdout });
   await line.question(`\n${t.pressEnter}`);
@@ -146,7 +192,13 @@ async function main() {
   if (command === "open") return open(root);
   if (command === "update") return runUpdate(root);
   if (command === "stop") return stopProgram(root);
-  if (command === "check") return void console.log(JSON.stringify(await sumOf(root)));
+  if (command === "check") return void console.log(JSON.stringify(await check(root)));
+  if (command === "sum") return void console.log(await sumOf(places(root).data));
+  if (command === "use" && copy) {
+    if (!existsSync(programOf(root, copy))) throw new Error(`there is no version ${copy}`);
+    const steps = stepsOf(root, () => Promise.reject(new Error("nothing to build")));
+    return void console.log(await changeVersion(root, copy, steps));
+  }
   if (command === "restore" && copy) {
     if (await whoAnswers((await readConfig(root)).port)) throw new Error("close the app first");
     const { kept } = await restore(path.resolve(copy), places(root).data);
@@ -163,7 +215,9 @@ async function main() {
     const t = await textsOf(root);
     if (!values["no-shortcuts"])
       shortcuts(root, { open: t.shortcutOpen, update: t.shortcutUpdate });
-    return void console.log(`installed ${await readActive(root)} in ${root}`);
+    const copies = config.backups ? path.resolve(config.backups) : "none";
+    const version = await readActive(root);
+    return void console.log(`installed ${version} in ${root}\ncopies: ${copies}`);
   }
   throw new Error(`unknown command: ${command}`);
 }

@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startBackups } from "./backup";
 import { startServer } from "./server";
+import { toText } from "./state-file";
 import { place, project } from "./test-helpers";
 
 const closing: (() => unknown)[] = [];
@@ -71,14 +72,24 @@ describe("o servidor deste PC", () => {
     expect((await store.read()).state.projects).toEqual([]);
   });
 
-  it("não aceita ligações de outro aparelho", async () => {
+  it("não aceita ligações de outro aparelho", async ({ skip }) => {
     const { ask, port } = await open();
     const address = Object.values(networkInterfaces())
       .flat()
       .find((a) => a?.family === "IPv4" && !a.internal)?.address;
-    if (!address) return;
+    // Without a network there is nothing to try: the test counts as skipped, not as passed.
+    if (!address) return skip();
     const host = { Host: `127.0.0.1:${port}` };
     await expect(ask("GET", "/api/status", host, undefined, address)).rejects.toThrow();
+  });
+
+  it("com o relógio do PC atrasado em relação às últimas horas, avisa", async () => {
+    const { ask, store, file } = await open();
+    const behind = async () => JSON.parse((await ask("GET", "/api/status")).text).clockBehind;
+    expect(await behind()).toBe(false);
+    const { state } = await store.read();
+    await writeFile(file, toText(state, new Date(Date.now() + 3_600_000).toISOString()));
+    expect(await behind()).toBe(true);
   });
 
   it("se não conseguir gravar, não diz que gravou, e o estado explica porquê", async () => {

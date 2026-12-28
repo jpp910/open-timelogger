@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFile, open, readFile, rename, rm } from "node:fs/promises";
+import { open, readFile, rename, rm } from "node:fs/promises";
 import type { State } from "@/core/types";
 
 // The hours of the PC edition: one file, readable by anyone, with a code that shows any damage.
@@ -21,8 +21,8 @@ export function toText(state: State, savedAt: string) {
   return JSON.stringify({ app: APP, format: FORMAT, savedAt, code: codeOf(state), state }, null, 1);
 }
 
-export function fromText(text: string): { state: State; code: string } {
-  let file: { app?: unknown; format?: unknown; code?: unknown; state?: State };
+export function fromText(text: string): { state: State; code: string; savedAt: string } {
+  let file: { app?: unknown; format?: unknown; savedAt?: unknown; code?: unknown; state?: State };
   try {
     file = JSON.parse(text);
   } catch {
@@ -31,7 +31,7 @@ export function fromText(text: string): { state: State; code: string } {
   if (file?.app !== APP || typeof file.format !== "number") throw new Unusable("damaged");
   if (file.format > FORMAT) throw new Unusable("newer");
   if (!file.state || codeOf(file.state) !== file.code) throw new Unusable("damaged");
-  return { state: file.state, code: file.code };
+  return { state: file.state, code: file.code, savedAt: String(file.savedAt) };
 }
 
 export async function readState(path: string) {
@@ -46,7 +46,7 @@ export async function readState(path: string) {
 }
 
 /** On Windows, an antivirus may hold a file for a moment. */
-async function patiently<T>(action: () => Promise<T>): Promise<T> {
+export async function patiently<T>(action: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await action();
@@ -80,7 +80,9 @@ export async function writeState(path: string, state: State, savedAt: string) {
   const [fresh, previous] = [`${path}.new`, previousOf(path)];
   await patiently(() => rm(fresh, { force: true }));
   await writeNew(fresh, text);
-  await patiently(() => copyFile(path, `${previous}.new`));
+  const before = await patiently(() => readFile(path, "utf8"));
+  await patiently(() => rm(`${previous}.new`, { force: true }));
+  await writeNew(`${previous}.new`, before);
   await patiently(() => rename(`${previous}.new`, previous));
   await patiently(() => rename(fresh, path));
 }

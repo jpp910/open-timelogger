@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
+import { cp, mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { places, writeActive, type Config } from "./config";
 import { writeNew } from "./state-file";
@@ -24,7 +24,6 @@ const text = (command: string, args: string[], cwd: string) =>
 export async function build(root: string, { source }: Pick<Config, "source">) {
   const { code } = places(root);
   if (!(await stat(path.join(code, ".git")).catch(() => null))) {
-    await rm(code, { recursive: true, force: true });
     run("git", ["clone", "--branch", source.branch, "--single-branch", source.url, code], root);
   }
   run("git", ["fetch", "origin", source.branch], code);
@@ -37,18 +36,35 @@ export async function build(root: string, { source }: Pick<Config, "source">) {
   };
 }
 
+/**
+ * On Windows. It also catches a network address whose first bar got lost in some terminals, which
+ * would then be a folder of this disk.
+ */
+export const sameDisk = (a: string, b: string, { resolve, parse } = path) =>
+  parse(resolve(a)).root.toLowerCase() === parse(resolve(b)).root.toLowerCase() &&
+  parse(resolve(a)).root !== "/";
+
 /** A new installation, with no hours. Refuses a folder that already has something. */
 export async function install(root: string, config: Config, timeZone: string) {
   const { data, versions } = places(root);
   await mkdir(root, { recursive: true });
-  if ((await readdir(root)).length > 0) throw new Error(`${root} is not empty`);
+  // What an installation that stopped half way leaves. The hours come last.
+  const ours = ["code", "versions", "launch.mjs", "icon.ico", "version.json"];
+  if ((await readdir(root)).some((name) => !ours.includes(name))) {
+    throw new Error(`${root} is not empty`);
+  }
   // Hours never live inside a repository: they could be published.
   if (text("git", ["rev-parse", "--is-inside-work-tree"], root) === "true") {
     throw new Error(`${root} is inside a git repository`);
   }
+  if (config.backups && sameDisk(config.backups, root)) {
+    throw new Error(
+      `the copies would stay on the same disk as the hours: ${path.resolve(config.backups)}`,
+    );
+  }
   if (config.backups) await mkdir(config.backups, { recursive: true });
   const { version, folder } = await build(root, config);
-  await mkdir(versions);
+  await mkdir(versions, { recursive: true });
   await cp(folder, path.join(versions, version), { recursive: true });
   await cp(path.join(folder, "launch.mjs"), path.join(root, "launch.mjs"));
   await cp(path.join(folder, "site", "icon.ico"), path.join(root, "icon.ico"));
@@ -58,7 +74,8 @@ export async function install(root: string, config: Config, timeZone: string) {
   await createHours(data, timeZone);
 }
 
-const quoted = (value: string) => `'${value.replaceAll("'", "''")}'`;
+/** PowerShell also ends a text at the curly quotes. */
+const quoted = (value: string) => `'${value.replace(/['\u2018-\u201B]/g, "$&$&")}'`;
 
 /** Windows shortcuts: opening shows no window; updating shows how it is going. */
 export function shortcuts(root: string, names: { open: string; update: string }) {

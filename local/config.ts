@@ -1,7 +1,7 @@
 import { readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import * as z from "zod";
-import { writeNew } from "./state-file";
+import { patiently, writeNew } from "./state-file";
 
 // Where everything is. `data` has the hours and the settings, and no update touches it; each
 // version of the program has its own folder.
@@ -37,7 +37,7 @@ export async function writeActive(root: string, active: string) {
   const file = places(root).active;
   await rm(`${file}.new`, { force: true });
   await writeNew(`${file}.new`, JSON.stringify({ active }));
-  await rename(`${file}.new`, file);
+  await patiently(() => rename(`${file}.new`, file));
 }
 
 export const programOf = (root: string, version: string) =>

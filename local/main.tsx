@@ -120,10 +120,17 @@ function StatusNotice({ status, timer }: { status: Status | "stopped" | null; ti
           </Button>
         </Notice>
       )}
+      {status.clockBehind && (
+        <Notice urgent={false}>
+          <p className="py-1">{t("clockBehind")}</p>
+        </Notice>
+      )}
       {state !== "ok" && (
         <Notice urgent={false}>
           <p className="py-1">
-            {state === "off" ? t("backupOff") : `${t("backupFailed")} ${last}`}
+            {state === "off" && t("backupOff")}
+            {state === "unreachable" && `${t("backupUnreachable")} ${last}`}
+            {state === "failed" && `${t("backupFailed")} ${last}`}
           </p>
         </Notice>
       )}

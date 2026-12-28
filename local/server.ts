@@ -9,11 +9,14 @@ import type { Store } from "./store";
 
 export const HOST = "127.0.0.1";
 const MAX_BODY = 1_000_000;
+const CLOCK_MS = 2 * 60_000;
 
 export type Status = {
   app: "open-timelogger";
   version: string;
   problem: Problem | "unreadable" | null;
+  /** The computer's clock is behind the last thing saved: new times would come out wrong. */
+  clockBehind: boolean;
   backup: BackupStatus;
 };
 
@@ -57,6 +60,7 @@ export function startServer({
   site: Site;
   version: string;
 }) {
+  let closing = false;
   const own = () => `${HOST}:${(server.address() as { port: number }).port}`;
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
@@ -80,8 +84,10 @@ export function startServer({
 
     if (request.method === "GET" && url.pathname === "/api/status") {
       let problem: Status["problem"] = null;
+      let clockBehind = false;
       try {
-        await store.read();
+        const { savedAt } = await store.read();
+        clockBehind = Date.now() < Date.parse(savedAt) - CLOCK_MS;
       } catch (error) {
         problem = error instanceof Unusable ? error.problem : "unreadable";
       }
@@ -89,6 +95,7 @@ export function startServer({
         app: "open-timelogger",
         version,
         problem,
+        clockBehind,
         backup: backups.status(),
       };
       return send(200, status);
@@ -105,6 +112,8 @@ export function startServer({
     // Every change says which page it comes from.
     if (request.headers.origin !== `http://${own()}`) return send(403, {});
 
+    // What arrives after being told to stop is refused, and the page says that it was not saved.
+    if (closing) return send(503, {});
     if (url.pathname === "/api/command") {
       const body = await readBody(request);
       const command = requestSchema.safeParse(body?.command);
@@ -112,6 +121,7 @@ export function startServer({
       return send(200, await store.run(command.data, body?.preview === true));
     }
     if (url.pathname === "/api/stop") {
+      closing = true;
       await store.settled();
       send(200, {});
       return void stop();

@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { totals } from "@/core/money";
@@ -49,7 +49,7 @@ describe("as cópias na NAS", () => {
     await rename(p.nas, `${p.nas}-off`);
     await p.store.run(project("A"));
     await backups.run();
-    expect(backups.status().state).toBe("failed");
+    expect(backups.status().state).toBe("unreachable");
     // Not even an empty folder is made in its place.
     await expect(readdir(p.nas)).rejects.toMatchObject({ code: "ENOENT" });
     await p.store.run(project("B"));
@@ -67,6 +67,64 @@ describe("as cópias na NAS", () => {
     await expect(copyTo(p.nas, "segunda", at)).rejects.toThrow();
     expect(await readFile(file, "utf8")).toBe("primeira");
     expect(await readdir(p.nas)).toHaveLength(1);
+  });
+
+  it("avisa que a NAS não responde mesmo sem haver horas novas", async () => {
+    const p = await place();
+    const backups = await start(p);
+    await rename(p.nas, `${p.nas}-off`);
+    await backups.run();
+    expect(backups.status().state).toBe("unreachable");
+  });
+
+  it("se a última cópia desaparecer da NAS, ou a pasta mudar, faz outra", async () => {
+    const p = await place();
+    let backups = await start(p);
+    await rm(path.join(p.nas, (await readdir(p.nas))[0]!));
+    await backups.run();
+    expect(await readdir(p.nas)).toHaveLength(1);
+    backups.stop();
+    const other = path.join(p.root, "nas2");
+    await mkdir(other);
+    backups = await start(p, other);
+    expect(await readdir(other)).toHaveLength(1);
+    expect(backups.status().state).toBe("ok");
+  });
+
+  it("se a nota da última cópia não se puder gravar, não faz cópias sem fim", async () => {
+    const p = await place();
+    // A folder with its name: it cannot be written.
+    await mkdir(path.join(p.data, "last-backup.json"));
+    const backups = await start(p);
+    for (let i = 0; i < 3; i++) await backups.run();
+    expect(await readdir(p.nas)).toHaveLength(1);
+    expect(backups.status().state).toBe("ok");
+  });
+
+  it("uma NAS que não responde não prende a app, e não se junta outra cópia à presa", async () => {
+    const p = await place();
+    let copies = 0;
+    const copy = () => (copies++, new Promise<string>(() => undefined));
+    const options = { store: p.store, dataFolder: p.data, folder: p.nas, waitMs: 50 };
+    running = startBackups({ ...options, copy });
+    await running.run();
+    expect(running.status().state).toBe("unreachable");
+    expect(await p.store.run(project("A"))).toMatchObject({ ok: true });
+    await running.run();
+    expect(copies).toBe(1);
+  });
+
+  it("copia sozinha de tempos a tempos, e mais depressa depois de falhar", async () => {
+    const p = await place();
+    await rename(p.nas, `${p.nas}-off`);
+    const times = { everyMs: 150, retryMs: 30 };
+    const options = { store: p.store, dataFolder: p.data, folder: p.nas };
+    running = startBackups({ ...options, ...times });
+    await vi.waitFor(() => expect(running!.status().state).toBe("unreachable"));
+    await rename(`${p.nas}-off`, p.nas);
+    await vi.waitFor(async () => expect(await readdir(p.nas)).toHaveLength(1), 3000);
+    await p.store.run(project("A"));
+    await vi.waitFor(async () => expect(await readdir(p.nas)).toHaveLength(2), 3000);
   });
 
   it("sem pasta escolhida, a app diz que não há cópias", async () => {
