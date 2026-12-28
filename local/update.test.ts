@@ -71,7 +71,7 @@ describe("atualizar", () => {
     const p = await installed({
       check: async (_v, folder) => ({ ...(await sumOf(folder)), minutes: 79 }),
     });
-    expect(await p.go()).toEqual({ end: "kept", aside: null });
+    expect(await p.go()).toMatchObject({ end: "kept", different: false, aside: null });
     expect(p.calls).toEqual(["stop", "stop", "start v1"]);
     expect(await p.now()).toBe(p.before);
   });
@@ -83,7 +83,10 @@ describe("atualizar", () => {
         () => p.store.run(hours(p.id, "11:00", "11:30")),
       ),
     });
-    expect(await p.go()).toEqual({ end: "kept", aside: null });
+    const outcome = await p.go();
+    // It says that they are not the same as before, and where those are.
+    expect(outcome).toMatchObject({ end: "kept", different: true, aside: null });
+    expect(await readFile((outcome as { copy: string }).copy, "utf8")).toBe(p.before);
     expect(await p.active()).toBe("v1");
     expect(await sumOf(p.data)).toMatchObject({ entries: 2, minutes: 110 });
   });
@@ -110,7 +113,7 @@ describe("atualizar", () => {
         if (stops++ > 0) throw new Error("preso");
       },
     });
-    expect(await p.go()).toEqual({ end: "stopped", aside: null });
+    expect(await p.go()).toMatchObject({ end: "stopped", different: false, aside: null });
     expect(await p.active()).toBe("v1");
     expect(await p.now()).toBe(p.before);
   });
@@ -119,7 +122,7 @@ describe("atualizar", () => {
     const p = await installed();
     // A file where the folder of the copies would be: nothing can be written there.
     await writeFile(path.join(p.data, "before-update"), "");
-    expect(await p.go()).toEqual({ end: "kept", aside: null });
+    expect(await p.go()).toMatchObject({ end: "kept", different: false, aside: null });
     expect(p.calls).toEqual(["stop", "stop", "start v1"]);
     expect(await p.now()).toBe(p.before);
   });
@@ -127,7 +130,8 @@ describe("atualizar", () => {
   it("com as horas estragadas, não atualiza nem mexe nelas", async () => {
     const p = await installed();
     await writeFile(p.file, "estragado");
-    expect((await p.go()).end).toBe("stopped");
+    // There was nothing good to copy, and it does not say that there is a copy.
+    expect(await p.go()).toMatchObject({ end: "stopped", copy: null });
     expect(await p.active()).toBe("v1");
     expect(await p.now()).toBe("estragado");
   });

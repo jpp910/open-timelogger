@@ -159,8 +159,11 @@ async function runUpdate(root: string) {
       kept: t.updateKept,
       stopped: t.updateStopped,
     }[outcome.end];
-    if ("aside" in outcome && outcome.aside) {
-      message += `\n${t.updateAside.replace("{file}", outcome.aside)}`;
+    if (outcome.end === "kept" || outcome.end === "stopped") {
+      const { copy, different, aside } = outcome;
+      if (different) message += `\n${t.updateDifferent}`;
+      if (copy) message += `\n${t.updateCopy.replace("{file}", copy)}`;
+      if (aside) message += `\n${t.updateAside.replace("{file}", aside)}`;
     }
   } catch (error) {
     console.error((error as Error).message);

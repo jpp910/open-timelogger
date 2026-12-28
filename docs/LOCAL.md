@@ -61,11 +61,11 @@ To go back later to an earlier version that is still in `versions\`:
 node "C:\Users\me\open-timelogger\versions\VERSION\timelogger.mjs" use "C:\Users\me\open-timelogger" EARLIER-VERSION
 ```
 
-If it says that the hours come from a newer version, restore the copy in `data\before-update\`.
+If it says that the hours come from a newer version, restore the copy in `data\before-update\`. What was logged after that update leaves the app and stays only in `hours.before-restore-DATE.json`.
 
 ## Computer clock
 
-Times come from the computer's clock. If it is behind the last hours saved, the app says so. If it is months ahead, projects with automatic periods get periods up to that date: delete them in the project.
+Times come from the computer's clock. If it is behind the hours saved, the app says so. If it is ahead, the app cannot know: a timer stopped with the clock months ahead creates entries for all that time, and projects with automatic periods get periods up to that date. Set the clock right and delete them.
 
 ## Moving to the server version
 

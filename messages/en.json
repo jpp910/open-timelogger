@@ -465,15 +465,17 @@
     "updating": "Updating timelogger. It takes a few minutes. Do not close this window.",
     "updateSame": "You already had the newest version.",
     "updated": "Updated. The hours are the same. You can close this window.",
-    "updateKept": "The new version did not pass the check. The earlier version is open again, and no hours were changed.",
+    "updateKept": "The new version did not pass the check. The earlier version is open again.",
     "updateFailed": "Could not update. The program and the hours were not changed.",
     "pressEnter": "Press Enter to close.",
     "shortcutOpen": "Timelogger",
     "shortcutUpdate": "Update Timelogger",
     "backupUnreachable": "The backup folder does not answer. New hours are only on this computer. The app tries again every minute.",
-    "clockBehind": "This computer's clock is behind the last hours saved. Set it right before you use the timer.",
-    "updateStopped": "The update failed and the program is closed. Leave the data folder as it is and ask for help from whoever installed the program. There is a copy of the hours from before the update in the before-update folder.",
-    "updateAside": "The hours logged during the update are in this file: {file}",
-    "updatingNow": "The program is being updated. Open it again in a minute."
+    "clockBehind": "This computer's clock is behind the hours saved, or was ahead before. Check the date and time of the computer and your last entries.",
+    "updateStopped": "The update failed and the program is closed. Leave the data folder as it is and ask for help from whoever installed the program.",
+    "updateAside": "The new version saved the hours in a format that the earlier one cannot read. That file is in {file}. Do not delete it, and ask for help.",
+    "updatingNow": "The program is being updated. Open it again in a minute.",
+    "updateDifferent": "Attention: the hours are not equal to those from before the update. If you logged nothing meanwhile, ask for help before you go on.",
+    "updateCopy": "Copy of the hours from before the update: {file}"
   }
 }

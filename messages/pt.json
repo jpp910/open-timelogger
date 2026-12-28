@@ -465,15 +465,17 @@
     "updating": "A atualizar o timelogger. Demora uns minutos. Não feche esta janela.",
     "updateSame": "Já tinha a versão mais recente.",
     "updated": "Atualizado. As horas estão iguais. Pode fechar esta janela.",
-    "updateKept": "A versão nova não passou na verificação. Ficou a versão anterior, já aberta, e nenhuma hora foi alterada.",
+    "updateKept": "A versão nova não passou na verificação. Ficou a versão anterior, já aberta.",
     "updateFailed": "Não foi possível atualizar. O programa e as horas não foram alterados.",
     "pressEnter": "Carregue em Enter para fechar.",
     "shortcutOpen": "Timelogger",
     "shortcutUpdate": "Atualizar Timelogger",
     "backupUnreachable": "A pasta das cópias de segurança não responde. As horas novas só estão neste computador. A aplicação tenta outra vez de minuto a minuto.",
-    "clockBehind": "O relógio deste computador está atrasado em relação às últimas horas guardadas. Acerte-o antes de usar o cronómetro.",
-    "updateStopped": "A atualização falhou e o programa ficou fechado. Não mexa na pasta dos dados e peça ajuda a quem instalou o programa. Há uma cópia das horas, feita antes de atualizar, na pasta before-update.",
-    "updateAside": "As horas registadas durante a atualização estão neste ficheiro: {file}",
-    "updatingNow": "O programa está a ser atualizado. Abra-o outra vez daqui a um minuto."
+    "clockBehind": "O relógio deste computador está atrasado em relação às horas guardadas, ou esteve adiantado. Confirme a data e a hora do computador e os últimos registos.",
+    "updateStopped": "A atualização falhou e o programa ficou fechado. Não mexa na pasta dos dados e peça ajuda a quem instalou o programa.",
+    "updateAside": "A versão nova gravou as horas num formato que a anterior não lê. Esse ficheiro ficou guardado em {file}. Não o apague e peça ajuda.",
+    "updatingNow": "O programa está a ser atualizado. Abra-o outra vez daqui a um minuto.",
+    "updateDifferent": "Atenção: as horas não estão iguais às de antes da atualização. Se não registou nada entretanto, peça ajuda antes de continuar.",
+    "updateCopy": "Cópia das horas de antes da atualização: {file}"
   }
 }

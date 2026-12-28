@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { totals } from "@/core/money";
@@ -31,10 +31,12 @@ export type Steps = {
 
 /**
  * `kept`: the earlier version is working again. `stopped`: it could not be put back to work.
- * `aside`: hours that the earlier version cannot read, kept in this file.
+ * `copy`: the hours from before, if there was time to copy them. `different`: the hours in use are
+ * not equal to them. `aside`: hours that the earlier version cannot read, kept in this file.
  */
 export type Outcome =
-  { end: "same" | "updated" } | { end: "kept" | "stopped"; aside: string | null };
+  | { end: "same" | "updated" }
+  | { end: "kept" | "stopped"; copy: string | null; different: boolean; aside: string | null };
 
 /** Puts `version` in use, with the app closed. Gives false if it does not work. */
 async function putInUse(root: string, version: string, steps: Steps) {
@@ -103,6 +105,12 @@ async function goBack(
 ): Promise<Outcome> {
   const { data } = places(root);
   let aside: string | null = null;
+  const before = await readFile(copy, "utf8").catch(() => null);
+  const outcome = async (end: "kept" | "stopped"): Promise<Outcome> => {
+    const hours = await readFile(path.join(data, HOURS), "utf8").catch(() => null);
+    const different = before !== null && hours !== before;
+    return { end, copy: before === null ? null : copy, different, aside };
+  };
   try {
     // First of all: whatever fails next, the shortcut opens the earlier version.
     await writeActive(root, old);
@@ -114,11 +122,11 @@ async function goBack(
       if (!(error instanceof Unusable) || error.problem !== "newer") throw error;
       aside = (await restore(copy, data, now)).kept;
     }
-    if (await putInUse(root, old, steps)) return { end: "kept", aside };
+    if (await putInUse(root, old, steps)) return await outcome("kept");
   } catch (error) {
     console.error((error as Error).message);
   }
-  return { end: "stopped", aside };
+  return outcome("stopped");
 }
 
 /** Goes to a version that is already here, such as the one before an update. */

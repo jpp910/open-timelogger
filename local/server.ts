@@ -61,6 +61,8 @@ export function startServer({
   version: string;
 }) {
   let closing = false;
+  // The latest time seen in the hours: saving with the wrong clock does not make it right.
+  let latest = 0;
   const own = () => `${HOST}:${(server.address() as { port: number }).port}`;
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
@@ -87,7 +89,8 @@ export function startServer({
       let clockBehind = false;
       try {
         const { savedAt } = await store.read();
-        clockBehind = Date.now() < Date.parse(savedAt) - CLOCK_MS;
+        latest = Math.max(latest, Date.parse(savedAt));
+        clockBehind = Date.now() < latest - CLOCK_MS;
       } catch (error) {
         problem = error instanceof Unusable ? error.problem : "unreadable";
       }

@@ -90,6 +90,9 @@ describe("o servidor deste PC", () => {
     const { state } = await store.read();
     await writeFile(file, toText(state, new Date(Date.now() + 3_600_000).toISOString()));
     expect(await behind()).toBe(true);
+    // Saving with the clock still wrong does not hide it.
+    await store.run(project("B"));
+    expect(await behind()).toBe(true);
   });
 
   it("se não conseguir gravar, não diz que gravou, e o estado explica porquê", async () => {

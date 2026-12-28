@@ -168,7 +168,7 @@ for (const [name, code] of Object.entries(failures)) {
     const built = build(app.root, (program) => (code ? `${code}\n${program}` : program));
     if (!code) rmSync(path.join(app.root, "built", "site", "assets"), { recursive: true });
     const outcome = await update(app.root, stepsOf(app.root, built, 4_000));
-    expect(outcome).toEqual({ end: "kept", aside: null });
+    expect(outcome).toMatchObject({ end: "kept", different: false, aside: null });
     expect(await readActive(app.root)).toBe("v1");
     const status = await (await fetch(`${app.url}/api/status`)).json();
     expect(status).toMatchObject({ version: "v1", problem: null });
