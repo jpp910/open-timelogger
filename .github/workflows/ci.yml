@@ -105,3 +105,21 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The PC edition runs on Windows: files, processes and shortcuts work in another way there.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://no-database
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --project unit local
+      - run: pnpm exec playwright install chromium
+      - run: pnpm test:local

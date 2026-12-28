@@ -121,3 +121,7 @@ CLAUDE.local.md
 
 # demo build
 /demo/dist/
+
+# PC edition build, and its hours if someone keeps them here
+/local/dist/
+hours*.json

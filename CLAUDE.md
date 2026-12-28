@@ -10,7 +10,7 @@ A web app to log hours by project, with adjustable billing periods and what each
 
 ## Rules of the product
 
-1. **Each person sees only their own hours.** Every table of hours has `userId`, and the links between them carry it. It comes from the session, never from the client. All access goes through `server/data/*`. Administrators manage accounts, not hours.
+1. **Each person sees only their own hours.** Every table of hours has `userId`, and the links between them carry it. It comes from the session, never from the client. All access goes through `server/data/*`. Administrators manage accounts, not hours. **Except in `local/`** (João's decision, 2026-12-28): the PC edition has one person, no sign-in and no database, keeps the hours in a file and answers only to its own computer. Nothing in `local/` is used by the server version.
 2. **The rules of hours and prices live only in `core/`**, without database or screen, and are used by the app and the demo. They are written in `docs/RULES.md`: change both together.
 3. **Every change is a command** (`core/commands.ts`), all or nothing, with the person's row locked.
 4. **Invoiced periods do not change.**

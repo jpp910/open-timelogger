@@ -26,6 +26,7 @@ const eslintConfig = defineConfig([
     // Generated Prisma client.
     "generated/**",
     "demo/dist/**",
+    "local/dist/**",
   ]),
 ]);
 

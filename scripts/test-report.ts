@@ -101,6 +101,7 @@ const suites = [
   vitest("Base de dados e separação entre pessoas", "integration"),
   playwright("Aplicação no browser", "app", "playwright.config.ts"),
   playwright("Demonstração no browser", "demo", "demo/playwright.config.ts"),
+  playwright("Versão para um PC", "local", "local/playwright.config.ts"),
 ];
 const backups = run("pnpm test:backups");
 suites.push({
