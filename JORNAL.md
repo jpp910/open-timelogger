@@ -12,3 +12,11 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **Revisões:** revisor, segurança e RGPD. O que apontaram antes da publicação foi corrigido, com testes.
 - **Um teste mudou:** o percurso da faturação procurava o registo pela descrição no início do botão. O nome do projeto passou para primeiro, como nas imagens aprovadas, e o teste passou a procurar a descrição em qualquer parte. As contas que verifica são as mesmas.
 - **Pendente:** instalar no Railway, validar à mão as seis contas de `core/reference.test.ts` e decidir os prazos do aviso de privacidade.
+
+### 2026-12-28 · 🔴 Risco · Horas certas com a internet lenta e nome novo
+
+- **O que mudou:** um registo acaba quando se carrega em «Parar», mesmo que o pedido demore a chegar. Se a resposta do servidor se perder, o ecrã mostra o que ficou gravado, e repetir um «Guardar» não cria outro registo. O projeto passou a chamar-se Open Timelogger (`open-timelogger`), por escolha do João.
+- **PR:** https://github.com/jpp910/open-time-logger/pull/7, à espera do "podes juntar". O repositório muda de nome na mesma altura.
+- **Testes:** 207 passaram e 0 falharam. O percurso mais longo passou a ter 150 segundos de limite em vez de 90, porque uma vez não chegou com o PC ocupado. O que verifica é igual.
+- **Mudança de plano:** a app do João vai correr no PC dele, e não no Railway. Fica sem efeito o «instalar no Railway» da entrada anterior.
+- **Pendente:** versão para o PC, validar à mão as seis contas e decidir os prazos do aviso de privacidade.
