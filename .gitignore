@@ -1,0 +1,121 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+Thumbs.db
+
+# debug
+*.log
+*.log.*
+
+# env files: only the example, with empty keys, may be in the repository
+.env*
+*.env
+!/.env.example
+
+# keys, certificates and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+credentials*.json
+client_secret*.json
+service-account*.json
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# generated prisma client
+/generated/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# development email outbox
+/.outbox/
+
+# files stored locally in development
+/.storage/
+
+# backup keys: only the public one may be in the repository
+*key*.txt
+*chave*.txt
+!/backups/public-key.txt
+
+# database copies and exports (the migrations are the only SQL in the repository)
+*.age
+*.dump
+*.backup
+*.bak
+*.sqlite*
+*.db
+*.sql.gz
+*.sql
+!/prisma/migrations/**/*.sql
+*.csv
+*.jsonl
+
+# recordings, audio and uploaded documents
+*.mp3
+*.mp4
+*.m4a
+*.wav
+*.ogg
+*.webm
+*.mov
+*.pdf
+*.doc
+*.docx
+*.dotx
+*.xlsx
+*.pptx
+*.vtt
+*.srt
+/uploads/
+/recordings/
+
+# loose screenshots in the root folder
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+
+# local notes and tool settings
+PONTE.md
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.playwright-mcp/
+.vscode/
+.idea/
