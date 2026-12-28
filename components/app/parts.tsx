@@ -101,10 +101,13 @@ export function Tag({ children, className }: { children: React.ReactNode; classN
 export function Figure({
   label,
   value,
+  note,
   big,
 }: {
   label: string;
   value: React.ReactNode;
+  /** The same in other words, small and under it. */
+  note?: React.ReactNode;
   big?: boolean;
 }) {
   return (
@@ -118,6 +121,7 @@ export function Figure({
       >
         {value}
       </div>
+      {note && <Num className="text-xs text-muted-foreground">{note}</Num>}
     </Card>
   );
 }

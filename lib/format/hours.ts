@@ -13,6 +13,10 @@ export const shortDuration = (minutes: number) => {
   return `${Math.floor(minutes / 60)}h${rest ? String(rest).padStart(2, "0") : ""}`;
 };
 
+/** 1234 → "12,34 h" in Portuguese: hours with two decimals, as they are multiplied by the price. */
+export const decimalHours = (hundredths: number, locale: AppLocale) =>
+  `${(hundredths / 100).toFixed(2).replace(".", locale === "pt" ? "," : ".")} h`;
+
 /** Seconds on the stopwatch: "01:02:03". */
 export const clock = (seconds: number) =>
   [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]

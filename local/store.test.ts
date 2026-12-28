@@ -25,7 +25,7 @@ describe("o ficheiro das horas", () => {
     const id = (await store.read()).state.projects[0]!.id;
     expect(await store.run(hours(id, "09:00", "10:20"))).toEqual({ ok: true });
     const { state } = await openStore(data, now).read();
-    expect(totals(state.entries)).toMatchObject({ minutes: 80, cents: 6067 });
+    expect(totals(state.entries)).toMatchObject({ minutes: 80, cents: 6052 });
   });
 
   it("se a gravação falhar a meio, as horas anteriores ficam intactas", async () => {

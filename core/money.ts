@@ -1,25 +1,79 @@
 import type { Entry } from "./types";
 
-/** Whole minutes of an entry: started seconds are not billed. */
-export const minutesOf = (e: Pick<Entry, "startedAt" | "endedAt">) =>
-  Math.max(0, Math.floor((Date.parse(e.endedAt) - Date.parse(e.startedAt)) / 60_000));
+// Hours and money. Everything is whole numbers, without decimals midway: seconds, hundredths of an
+// hour and cents. The rule is in docs/RULES.md.
 
-/** Value of some minutes, rounded to the cent (half a cent goes up), without decimals midway. */
-export const centsFor = (minutes: number, rateCents: number) =>
-  Math.floor((minutes * rateCents * 2 + 60) / 120);
+/** Whole seconds of an entry. */
+export const secondsOf = (e: Pick<Entry, "startedAt" | "endedAt">) =>
+  Math.max(0, Math.floor((Date.parse(e.endedAt) - Date.parse(e.startedAt)) / 1000));
 
-export const centsOf = (e: Entry) => (e.billable ? centsFor(minutesOf(e), e.rateCents) : 0);
+/** Whole minutes in some seconds, to show them: "1h 30m" leaves out the seconds, the value does not. */
+export const minutesIn = (seconds: number) => Math.floor(seconds / 60);
+export const minutesOf = (e: Pick<Entry, "startedAt" | "endedAt">) => minutesIn(secondsOf(e));
 
-export type Totals = { entries: number; minutes: number; billableMinutes: number; cents: number };
+/** Hours with two decimals, as a whole number: 5400 s → 150. Half a hundredth goes up. */
+export const hundredthsIn = (seconds: number) => Math.floor((seconds + 18) / 36);
 
-/** Every total in the app is this sum of already rounded entries, so they always match. */
+/** Value of some seconds at one price: hours with two decimals × price. Half a cent goes up. */
+export const centsFor = (seconds: number, rateCents: number) =>
+  Math.floor((hundredthsIn(seconds) * rateCents + 50) / 100);
+
+export const centsOf = (e: Entry) => (e.billable ? centsFor(secondsOf(e), e.rateCents) : 0);
+
+export type Totals = {
+  entries: number;
+  seconds: number;
+  billableSeconds: number;
+  minutes: number;
+  billableMinutes: number;
+  /** Billable hours as they are multiplied by the price, in hundredths. */
+  hundredths: number;
+  cents: number;
+};
+
+/**
+ * Adds the seconds first and rounds once, for each project and price. So the total can differ a
+ * little from the sum of the entries, each rounded by itself.
+ */
 export function totals(entries: Entry[]): Totals {
-  const t = { entries: entries.length, minutes: 0, billableMinutes: 0, cents: 0 };
+  let [seconds, billableSeconds, hundredths, cents] = [0, 0, 0, 0];
+  const groups = new Map<string, { seconds: number; rateCents: number }>();
   for (const e of entries) {
-    const minutes = minutesOf(e);
-    t.minutes += minutes;
-    if (e.billable) t.billableMinutes += minutes;
-    t.cents += centsOf(e);
+    const mine = secondsOf(e);
+    seconds += mine;
+    if (!e.billable) continue;
+    billableSeconds += mine;
+    const key = `${e.rateCents} ${e.projectId}`;
+    const group = groups.get(key) ?? { seconds: 0, rateCents: e.rateCents };
+    group.seconds += mine;
+    groups.set(key, group);
   }
-  return t;
+  for (const g of groups.values()) {
+    hundredths += hundredthsIn(g.seconds);
+    cents += centsFor(g.seconds, g.rateCents);
+  }
+  return {
+    entries: entries.length,
+    seconds,
+    billableSeconds,
+    minutes: minutesIn(seconds),
+    billableMinutes: minutesIn(billableSeconds),
+    hundredths,
+    cents,
+  };
+}
+
+/** Adds totals already rounded: a project is the sum of its periods and of what is outside them. */
+export function addTotals(parts: Totals[]): Totals {
+  const add = (pick: (t: Totals) => number) => parts.reduce((sum, t) => sum + pick(t), 0);
+  const [seconds, billableSeconds] = [add((t) => t.seconds), add((t) => t.billableSeconds)];
+  return {
+    entries: add((t) => t.entries),
+    seconds,
+    billableSeconds,
+    minutes: minutesIn(seconds),
+    billableMinutes: minutesIn(billableSeconds),
+    hundredths: add((t) => t.hundredths),
+    cents: add((t) => t.cents),
+  };
 }

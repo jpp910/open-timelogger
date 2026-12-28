@@ -19,7 +19,7 @@ The interface comes in Portuguese and English, on phones and computers. It is on
 - **Costs** by day, week, month or billing period, with charts, and a CSV file to go with the invoice.
 - **Accounts:** by invitation. Each person sees only their own hours, administrators included. Anyone can export everything they have, or delete their account.
 
-Prices are in euros. Values are calculated for whole minutes and rounded to the cent in each entry, so the total is always the sum of what you see.
+Prices are in euros. The seconds of a period are added, rounded to hours with two decimals and then multiplied by the price.
 
 ## Only for you, on one Windows computer
 

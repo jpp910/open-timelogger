@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, dayText, duration, euros, parseNumber, shortDuration } from "./hours";
+import { clock, dayText, decimalHours, duration, euros, parseNumber, shortDuration } from "./hours";
 
 const plain = (s: string) => s.replace(/\s/g, " ");
 
@@ -12,6 +12,7 @@ describe("como se escrevem horas, dinheiro e dias", () => {
       "2h",
     ]);
     expect(clock(36_125)).toBe("10:02:05");
+    expect([decimalHours(1234, "pt"), decimalHours(1234, "en")]).toEqual(["12,34 h", "12.34 h"]);
   });
 
   it("dinheiro", () => {

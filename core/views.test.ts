@@ -1,20 +1,130 @@
 import { describe, expect, it } from "vitest";
 import { periodCsv, textCell } from "./csv";
 import { addDays } from "./dates";
-import { centsFor, minutesOf, totals } from "./money";
-import { byProject, dayBars, daysWorked, hourBars, projectSummary, rangeOf } from "./views";
-import { entry, period, project } from "./test-helpers";
+import { centsFor, centsOf, minutesOf, totals } from "./money";
+import { byProject, byTime, dayBars, daysWorked, hourBars, projectSummary, rangeOf } from "./views";
+import { entry, period, project, world } from "./test-helpers";
 import type { Entry } from "./types";
 
 describe("contas", () => {
-  it("cada registo conta em minutos inteiros e arredonda ao cêntimo", () => {
+  it("as horas mostram-se em minutos inteiros, e o valor usa horas com duas casas", () => {
     expect(minutesOf({ startedAt: "2026-12-22T09:00:30Z", endedAt: "2026-12-22T09:59:29Z" })).toBe(
       58,
     );
-    expect(centsFor(1, 4500)).toBe(75);
-    expect(centsFor(10, 4525)).toBe(754); // 7,5416…
-    expect(centsFor(6, 4505)).toBe(451); // 4,505 arredonda para cima
+    expect(centsFor(60, 4500)).toBe(90); // 0,0166… h → 0,02 h
+    expect(centsFor(600, 4525)).toBe(769); // 0,17 h → 7,6925
+    expect(centsFor(360, 4505)).toBe(451); // 4,505 arredonda para cima
     expect(centsFor(0, 4500)).toBe(0);
+  });
+
+  /** An entry that lasts these seconds. */
+  const lasting = (id: string, day: string, seconds: number, values: Partial<Entry> = {}) => {
+    const start = Date.parse(`${day}T09:00:00Z`);
+    return entry(id, day, 0, 50, {
+      startedAt: new Date(start).toISOString(),
+      endedAt: new Date(start + seconds * 1000).toISOString(),
+      ...values,
+    });
+  };
+
+  // 1:00:20,5 + 1:00:20,5 + 1:00:13,5. With whole minutes it would be 150,00 €; with thousandths of
+  // a second, or rounding each entry, 151,00 €.
+  const three = [3620.5, 3620.5, 3613.5].map((s, i) => lasting(`e${i}`, "2026-12-01", s));
+
+  it("soma os segundos, arredonda as horas a duas casas e só depois multiplica", () => {
+    expect(totals(three)).toEqual({
+      entries: 3,
+      seconds: 10_853,
+      billableSeconds: 10_853,
+      minutes: 180,
+      billableMinutes: 180,
+      hundredths: 301,
+      cents: 15_050,
+    });
+    expect(three.reduce((sum, e) => sum + centsOf(e), 0)).toBe(15_100);
+  });
+
+  it("meia centésima de hora arredonda para cima", () => {
+    expect(centsFor(17, 5000)).toBe(0);
+    expect(centsFor(18, 5000)).toBe(50);
+  });
+
+  it("cada preço e cada projeto fazem a sua conta", () => {
+    // 1:00:18 is 1,005 h, which goes up to 1,01 h; twice, together, it is 2,01 h.
+    const day = "2026-12-01";
+    const one = lasting("a", day, 3618);
+    expect(totals([one, lasting("b", day, 3618)]).cents).toBe(10_050);
+    expect(totals([one, lasting("b", day, 3618, { rateCents: 6000 })]).cents).toBe(5050 + 6060);
+    const two = [one, lasting("b", day, 3618, { projectId: "p2" })];
+    expect(totals(two)).toMatchObject({ hundredths: 202, cents: 10_100 });
+    expect(byProject(two).map((s) => s.cents)).toEqual([5050, 5050]);
+  });
+
+  it("um registo com menos de um minuto conta como faturável", () => {
+    const [share] = byProject([lasting("a", "2026-12-01", 40)]);
+    expect(share).toMatchObject({ minutes: 0, billableMinutes: 0, billableSeconds: 40, cents: 50 });
+  });
+
+  it("horas não faturáveis contam no tempo e não no valor", () => {
+    const free = lasting("x", "2026-12-01", 3630, { billable: false });
+    expect(totals([...three, free])).toMatchObject({
+      seconds: 14_483,
+      billableSeconds: 10_853,
+      hundredths: 301,
+      cents: 15_050,
+    });
+  });
+
+  it("o total do projeto é a soma dos períodos e do que está fora deles", () => {
+    const list = [
+      lasting("a", "2026-11-10", 3618),
+      lasting("b", "2026-12-10", 3618),
+      lasting("c", "2026-10-10", 3618),
+    ];
+    const periods = [
+      period("a", "2026-11-01", "2026-11-30", 50),
+      period("b", "2026-12-01", "2026-12-31", 50),
+    ];
+    const { total } = projectSummary("p1", periods, list);
+    expect(total).toMatchObject({ entries: 3, seconds: 10_854, hundredths: 303, cents: 15_150 });
+    // All in the same view, they are rounded together.
+    expect(totals(list)).toMatchObject({ hundredths: 302, cents: 15_100 });
+  });
+
+  it("mudar um período mostra antes o mesmo total que o projeto tem depois", () => {
+    const w = world({
+      projects: [project()],
+      periods: [
+        period("a", "2026-11-01", "2026-11-30", 50),
+        period("b", "2026-12-01", "2026-12-20", 50),
+      ],
+      entries: [lasting("1", "2026-11-10", 3618), lasting("2", "2026-12-10", 3618)],
+    });
+    const of = () => projectSummary("p1", w.state.periods, w.state.entries).total.cents;
+    const before = of();
+    const { effect } = w.do({
+      type: "period.update",
+      id: "b",
+      start: "2026-12-01",
+      end: "2026-12-20",
+      rateCents: 6000,
+      plannedMinutes: null,
+      adjustNeighbours: false,
+    });
+    expect([before, of()]).toEqual([10_100, 5050 + 6060]);
+    expect(effect!.projectCents).toEqual({ before, after: of() });
+  });
+
+  it("um registo que atravessa a hora certa põe os segundos em cada barra", () => {
+    const e = entry("a", "2026-12-01", 0, 50, {
+      startedAt: "2026-12-01T09:59:40.000Z",
+      endedAt: "2026-12-01T10:00:20.000Z",
+    });
+    const bars = hourBars([e], ["p1"]).filter((b) => b.seconds);
+    expect(bars.map((b) => [b.key, b.seconds])).toEqual([
+      ["09", 20],
+      ["10", 20],
+    ]);
   });
 });
 
@@ -39,13 +149,13 @@ describe("as vistas dizem todas o mesmo", () => {
   const entries = many();
   const all = totals(entries);
   const order = ["p1", "p2", "p3"];
-  const sum = (list: { minutes: number }[]) => list.reduce((s, x) => s + x.minutes, 0);
+  const sum = (list: { seconds: number }[]) => list.reduce((s, x) => s + x.seconds, 0);
 
   it("as barras dos dias, das horas e a lista por projeto somam o total", () => {
-    expect(sum(dayBars(entries, "2026-11-01", "2026-12-31", order))).toBe(all.minutes);
-    expect(sum(hourBars(entries, order))).toBe(all.minutes);
+    expect(sum(dayBars(entries, "2026-11-01", "2026-12-31", order))).toBe(all.seconds);
+    expect(sum(hourBars(entries, order))).toBe(all.seconds);
     const shares = byProject(entries);
-    expect(sum(shares)).toBe(all.minutes);
+    expect(sum(shares)).toBe(all.seconds);
     expect(shares.reduce((s, x) => s + x.cents, 0)).toBe(all.cents);
   });
 
@@ -56,12 +166,12 @@ describe("as vistas dizem todas o mesmo", () => {
     ];
     const s = projectSummary("p1", periods, entries);
     const parts = [...s.periods, s.outside];
-    expect(sum(parts)).toBe(s.total.minutes);
+    expect(sum(parts)).toBe(s.total.seconds);
     expect(parts.reduce((n, x) => n + x.cents, 0)).toBe(s.total.cents);
     expect(s.outside.entries).toBeGreaterThan(0);
   });
 
-  it("a soma do CSV é o total do ecrã, em minutos e em cêntimos", () => {
+  it("o total do CSV é o do ecrã, os segundos somam e uma nota explica o resto", () => {
     const own = entries.filter((e) => e.projectId === "p1" && e.day <= "2026-11-30");
     const { text } = periodCsv(project(), period("a", "2026-11-01", "2026-11-30", 40), own, "pt");
     const rows = text
@@ -69,12 +179,17 @@ describe("as vistas dizem todas o mesmo", () => {
       .split("\r\n")
       .slice(1)
       .map((l) => l.split(";"));
-    const total = rows.pop()!;
+    const [total, note] = rows.splice(-2) as [string[], string[]];
+    expect(note).toHaveLength(1);
+    expect(note[0]).toContain("Somar as linhas pode dar uma pequena diferença");
     expect(rows).toHaveLength(own.length);
     const cents = (v: string) => Number(v.replace(",", ""));
-    expect(rows.reduce((s, r) => s + Number(r[7]), 0)).toBe(totals(own).minutes);
-    expect(rows.reduce((s, r) => s + cents(r[10]!), 0)).toBe(totals(own).cents);
-    expect([Number(total[7]), cents(total[10]!)]).toEqual([totals(own).minutes, totals(own).cents]);
+    expect(rows.reduce((s, r) => s + Number(r[7]), 0)).toBe(totals(own).seconds);
+    expect(rows.map((r) => cents(r[10]!))).toEqual(own.sort(byTime).map(centsOf));
+    const { seconds, billableSeconds, hundredths } = totals(own);
+    const free = Math.round((seconds - billableSeconds) / 36);
+    expect([Number(total[7]), cents(total[8]!)]).toEqual([seconds, hundredths + free]);
+    expect(cents(total[10]!)).toBe(totals(own).cents);
   });
 });
 
@@ -92,9 +207,9 @@ describe("vistas", () => {
     });
     expect(
       hourBars([e], ["p1"])
-        .filter((b) => b.minutes)
-        .map((b) => [b.key, b.minutes]),
-    ).toEqual([["01", 120]]);
+        .filter((b) => b.seconds)
+        .map((b) => [b.key, b.seconds]),
+    ).toEqual([["01", 7200]]);
   });
 
   it("os dias vazios também aparecem e contam-se só os dias com horas", () => {
@@ -103,8 +218,8 @@ describe("vistas", () => {
       entry("b", "2026-12-21", 30, 45),
       entry("c", "2026-12-23", 5, 45),
     ];
-    expect(dayBars(list, "2026-12-21", "2026-12-27", ["p1"]).map((b) => b.minutes)).toEqual([
-      90, 0, 5, 0, 0, 0, 0,
+    expect(dayBars(list, "2026-12-21", "2026-12-27", ["p1"]).map((b) => b.seconds)).toEqual([
+      5400, 0, 300, 0, 0, 0, 0,
     ]);
     expect(daysWorked(list)).toBe(2);
   });

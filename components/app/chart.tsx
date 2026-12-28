@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { minutesIn } from "@/core/money";
 import type { Project } from "@/core/types";
 import type { Bar } from "@/core/views";
 import { duration, shortDuration } from "@/lib/format/hours";
@@ -55,13 +56,13 @@ export function HoursChart({
     return () => observer.disconnect();
   }, []);
 
-  const highest = max ?? Math.max(...columns.map((c) => c.bar.minutes), 60);
+  const highest = max ?? Math.max(...columns.map((c) => c.bar.seconds / 60), 60);
   const step = STEPS.find((s) => highest / s <= 4) ?? 1440;
   const top = max ?? Math.ceil(highest / step) * step;
   const slot = (width - LEFT) / columns.length;
   const barWidth = Math.min(28, slot * 0.72);
   const y = (minutes: number) => TOP + HEIGHT - (minutes / top) * HEIGHT;
-  const total = columns.reduce((sum, c) => sum + c.bar.minutes, 0);
+  const total = columns.reduce((sum, c) => sum + c.bar.seconds, 0);
   const byId = new Map(projects.map((p) => [p.id, p]));
   const shown = active === null ? null : columns[active];
 
@@ -73,7 +74,7 @@ export function HoursChart({
     >
       <svg
         role="img"
-        aria-label={t("chartLabel", { title, total: duration(total) })}
+        aria-label={t("chartLabel", { title, total: duration(minutesIn(total)) })}
         width={width}
         height={TOP + HEIGHT + BOTTOM}
         className="block max-w-full font-mono text-[11px] font-medium"
@@ -111,15 +112,15 @@ export function HoursChart({
           const x = LEFT + i * slot + (slot - barWidth) / 2;
           let from = 0;
           const parts = bar.segments.flatMap((s) => [
-            { id: s.projectId, minutes: s.billableMinutes, striped: false },
-            { id: s.projectId, minutes: s.minutes - s.billableMinutes, striped: true },
+            { id: s.projectId, seconds: s.billableSeconds, striped: false },
+            { id: s.projectId, seconds: s.seconds - s.billableSeconds, striped: true },
           ]);
-          const visible = parts.filter((s) => s.minutes > 0);
+          const visible = parts.filter((s) => s.seconds > 0);
           return (
             <g key={bar.key} opacity={active === null || active === i ? 1 : 0.45}>
               {visible.map((s, j) => {
                 const bottom = y(from);
-                from += s.minutes;
+                from += s.seconds / 60;
                 const last = j === visible.length - 1;
                 // 2 px between pieces; even one minute shows.
                 const h = Math.max(1.5, bottom - y(from) - (last ? 0 : 2));
@@ -135,14 +136,14 @@ export function HoursChart({
                   />
                 );
               })}
-              {values && bar.minutes > 0 && (
+              {values && bar.seconds >= 60 && (
                 <text
                   x={x + barWidth / 2}
-                  y={y(bar.minutes) - 6}
+                  y={y(bar.seconds / 60) - 6}
                   textAnchor="middle"
                   className="fill-foreground"
                 >
-                  {shortDuration(bar.minutes)}
+                  {shortDuration(minutesIn(bar.seconds))}
                 </text>
               )}
               {tick && (
@@ -195,7 +196,7 @@ export function HoursChart({
         >
           <div className="flex justify-between gap-4 font-medium">
             <span>{shown.name}</span>
-            <Num>{duration(shown.bar.minutes)}</Num>
+            <Num>{duration(minutesIn(shown.bar.seconds))}</Num>
           </div>
           {shown.bar.segments.map((s) => {
             const p = byId.get(s.projectId);
@@ -206,10 +207,10 @@ export function HoursChart({
                   className="mt-1 flex items-center justify-between gap-4 text-muted-foreground"
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Swatch color={p.color} striped={s.billableMinutes === 0} />
+                    <Swatch color={p.color} striped={s.billableSeconds === 0} />
                     <span className="truncate">{p.name}</span>
                   </span>
-                  <Num>{duration(s.minutes)}</Num>
+                  <Num>{duration(minutesIn(s.seconds))}</Num>
                 </div>
               )
             );
@@ -232,16 +233,18 @@ export function HoursChart({
           </thead>
           <tbody>
             {columns
-              .filter((c) => c.bar.minutes > 0)
+              .filter((c) => c.bar.seconds > 0)
               .map(({ bar, name }) => (
                 <tr key={bar.key}>
                   <th scope="row">{name}</th>
                   {projects.map((p) => (
                     <td key={p.id}>
-                      {duration(bar.segments.find((s) => s.projectId === p.id)?.minutes ?? 0)}
+                      {duration(
+                        minutesIn(bar.segments.find((s) => s.projectId === p.id)?.seconds ?? 0),
+                      )}
                     </td>
                   ))}
-                  <td>{duration(bar.minutes)}</td>
+                  <td>{duration(minutesIn(bar.seconds))}</td>
                 </tr>
               ))}
           </tbody>
@@ -263,7 +266,7 @@ export function WeekTable({ columns, projects }: { columns: Column[]; projects: 
         >
           <Swatch color={p.color} striped={!p.billable} className="ml-1" />
           {columns.map(({ bar }) => {
-            const minutes = bar.segments.find((s) => s.projectId === p.id)?.minutes ?? 0;
+            const minutes = minutesIn(bar.segments.find((s) => s.projectId === p.id)?.seconds ?? 0);
             return minutes ? (
               <span key={bar.key}>{shortDuration(minutes)}</span>
             ) : (

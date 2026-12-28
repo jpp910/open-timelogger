@@ -149,7 +149,7 @@ describe("repor uma cópia", () => {
     const done = await restore(path.join(p.nas, copy!), p.data);
     const { state } = await openStore(p.data).read();
     expect(state).toEqual(before);
-    expect(totals(state.entries)).toMatchObject({ minutes: 87, cents: 6067 + 531 });
+    expect(totals(state.entries)).toMatchObject({ minutes: 87, cents: 6598 });
     expect(await readFile(done.kept!, "utf8")).toBe(changed);
   });
 

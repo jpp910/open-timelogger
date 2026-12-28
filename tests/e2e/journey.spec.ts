@@ -25,27 +25,27 @@ test("do projeto à fatura: horas, mudança de preço, período faturado e CSV",
   const [start, end] = [daysAgo(40), daysAgo(11)];
   await createProject(page, { code: "T-1", name: "Teste", price: "45,50", start, end });
 
-  // 1h20 at 45.50 = 60.67 (60.666…, rounded).
+  // 1h20 counts as 1.33 h: at 45.50 it is 60.52 (60.515, rounded).
   await openTab(page, "Horas");
   const hours = { project: "Teste", start: "09:00", end: "10:20" };
   await addHours(page, { ...hours, description: "Dentro", day: daysAgo(12) });
   // The next period starts by itself the day after.
   await addHours(page, { ...hours, description: "No seguinte", day: daysAgo(3) });
-  await expect(page.getByRole("button", { name: /No seguinte/ })).toContainText("60,67");
+  await expect(page.getByRole("button", { name: /No seguinte/ })).toContainText("60,52");
 
   // New price in the first period: only its hours change, after a warning.
   await openTab(page, "Projetos");
   await page.getByRole("button", { name: /^Teste/ }).click();
-  await expect(figure(page, "Valor no total")).toContainText("121,34");
+  await expect(figure(page, "Valor no total")).toContainText("121,04");
   const first = page.getByRole("listitem").filter({ hasText: "30 dias" });
   await first.getByRole("button").first().click();
   await dialog(page).getByLabel("Preço por hora").fill("60");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
   await expect(dialog(page)).toContainText("1 registo muda de preço (1h 20m).");
-  await expect(dialog(page)).toContainText(/60,67\s€ passa a 80,00\s€/);
+  await expect(dialog(page)).toContainText(/60,52\s€ passa a 79,80\s€/);
   await dialog(page).getByRole("button", { name: "Aplicar" }).click();
   await toast(page, "Período guardado");
-  await expect(figure(page, "Valor no total")).toContainText("140,67");
+  await expect(figure(page, "Valor no total")).toContainText("140,32");
 
   // Invoiced: closed to changes.
   await first.getByRole("button", { name: /Opções/ }).click();
@@ -54,7 +54,7 @@ test("do projeto à fatura: horas, mudança de preço, período faturado e CSV",
   await expect(first).toContainText("faturado");
   await first.getByRole("button", { name: /Opções/ }).click();
   await page.getByRole("menuitem", { name: "Ver custos e exportar" }).click();
-  await expect(figure(page, "Faturado")).toContainText("80,00");
+  await expect(figure(page, "Faturado")).toContainText("79,80");
   await page.getByRole("button", { name: /Dentro/ }).click();
   await dialog(page).getByLabel("Fim").fill("12:00");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
@@ -64,7 +64,7 @@ test("do projeto à fatura: horas, mudança de preço, período faturado e CSV",
   const csv = await downloadCsv(page);
   expect(csv.name).toMatch(/^T-1.*\.csv$/);
   expect(csv.text).toContain("Dentro");
-  expect(csv.text).toContain("80,00");
+  expect(csv.text).toContain("79,80");
   expect(csv.text).not.toContain("No seguinte");
   expect(problems).toEqual([]);
 });

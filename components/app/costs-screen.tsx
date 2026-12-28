@@ -248,16 +248,21 @@ function Calendar({ view }: { view: Exclude<View, "billing"> }) {
               columns={columns}
               projects={projects}
               values={view === "week"}
-              max={view === "day" ? Math.max(60, ...columns.map((c) => c.bar.minutes)) : undefined}
+              max={
+                view === "day"
+                  ? Math.max(60, ...columns.map((c) => Math.ceil(c.bar.seconds / 60)))
+                  : undefined
+              }
             />
             {view === "week" && <WeekTable columns={columns} projects={projects} />}
-            <Legend projects={projects} striped={sum.minutes > sum.billableMinutes} />
+            <Legend projects={projects} striped={sum.seconds > sum.billableSeconds} />
           </Card>
           <Shares entries={data} />
           {view === "day" && (
             <section className="flex flex-col gap-2 pt-2">
               <h3 className="px-1 font-medium">{t("entries")}</h3>
               <EntryList entries={data} onOpen={setOpen} />
+              <p className="px-1 text-xs text-muted-foreground">{t("rounding")}</p>
             </section>
           )}
         </>
@@ -280,7 +285,7 @@ function Shares({ entries }: { entries: Entry[] }) {
           {byProject(entries).map((share) => {
             const p = project(share.projectId);
             if (!p) return null;
-            const billable = share.billableMinutes > 0;
+            const billable = share.billableSeconds > 0;
             return (
               <li key={p.id} className="flex flex-col gap-1.5 px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
@@ -466,7 +471,11 @@ function PeriodView({
           label={period.invoiced ? t("invoiced") : t("toInvoice")}
           value={format.money(sum.cents)}
         />
-        <Figure label={t("billableHours")} value={duration(sum.billableMinutes)} />
+        <Figure
+          label={t("billableHours")}
+          value={duration(sum.billableMinutes)}
+          note={format.hours(sum.hundredths)}
+        />
         <Figure label={t("daysWorked")} value={daysWorked(data)} />
       </div>
       {otherPrice > 0 && (
@@ -482,7 +491,7 @@ function PeriodView({
           <Card className="p-4">
             <h3 className="mb-2 font-medium">{t("perDay")}</h3>
             <HoursChart title={t("perDay")} columns={columns} projects={projects} />
-            <Legend projects={projects} striped={sum.minutes > sum.billableMinutes} />
+            <Legend projects={projects} striped={sum.seconds > sum.billableSeconds} />
           </Card>
           {planned}
           <section className="flex flex-col gap-2 pt-2">
@@ -499,6 +508,7 @@ function PeriodView({
               )}
             </div>
             <EntryList showDay entries={all ? data : data.slice(-FEW)} onOpen={setOpen} />
+            <p className="px-1 text-xs text-muted-foreground">{t("rounding")}</p>
           </section>
           <Button
             className="h-12 gap-2 text-[15px] md:self-start"

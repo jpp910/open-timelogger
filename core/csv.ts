@@ -1,10 +1,11 @@
 import { local } from "./dates";
-import { centsOf, minutesOf, totals } from "./money";
+import { centsOf, hundredthsIn, secondsOf, totals } from "./money";
 import type { Entry, Period, Project } from "./types";
 import { byTime } from "./views";
 
 // The invoice file. ";" because Excel in Portuguese splits columns by it; decimals follow the
-// language. Minutes go whole, so the sum matches the screen to the cent.
+// language. The seconds of the lines add up to the total; the hours and values, each rounded by
+// itself, can differ a little, and a note at the end says so.
 
 const HEADERS = {
   pt: [
@@ -15,7 +16,7 @@ const HEADERS = {
     "Projeto",
     "Descrição",
     "Faturável",
-    "Minutos",
+    "Segundos",
     "Horas",
     "Preço por hora (EUR)",
     "Valor (EUR)",
@@ -28,15 +29,25 @@ const HEADERS = {
     "Project",
     "Description",
     "Billable",
-    "Minutes",
+    "Seconds",
     "Hours",
     "Hourly price (EUR)",
     "Amount (EUR)",
   ],
 } as const;
 const WORDS = {
-  pt: { yes: "Sim", no: "Não", total: "Total" },
-  en: { yes: "Yes", no: "No", total: "Total" },
+  pt: {
+    yes: "Sim",
+    no: "Não",
+    total: "Total",
+    note: "O valor total calcula-se sobre a soma das horas faturáveis, arredondada a duas casas decimais. Somar as linhas pode dar uma pequena diferença.",
+  },
+  en: {
+    yes: "Yes",
+    no: "No",
+    total: "Total",
+    note: "The total amount is calculated from the sum of the billable hours, rounded to two decimals. Adding the lines can give a small difference.",
+  },
 };
 
 /** Text typed by someone: a cell that starts like a formula would run when opened in Excel. */
@@ -62,15 +73,18 @@ export function periodCsv(
     textCell(project.name),
     textCell(e.description),
     e.billable ? words.yes : words.no,
-    String(minutesOf(e)),
-    decimal(minutesOf(e) / 60),
+    String(secondsOf(e)),
+    decimal(hundredthsIn(secondsOf(e)) / 100),
     decimal(e.rateCents / 100),
     decimal(centsOf(e) / 100),
   ]);
   const sum = totals(list);
-  const total = [words.total, "", "", "", "", "", "", String(sum.minutes)];
-  total.push(decimal(sum.minutes / 60), "", decimal(sum.cents / 100));
-  const text = [HEADERS[language], ...lines, total].map((cells) => cells.join(";")).join("\r\n");
+  const total = [words.total, "", "", "", "", "", "", String(sum.seconds)];
+  const hours = sum.hundredths + hundredthsIn(sum.seconds - sum.billableSeconds);
+  total.push(decimal(hours / 100), "", decimal(sum.cents / 100));
+  const text = [HEADERS[language], ...lines, total, [words.note]]
+    .map((cells) => cells.join(";"))
+    .join("\r\n");
   const code = project.code.replace(/[^\p{L}\p{N}-]+/gu, "-");
   // The mark at the start tells Excel that the accents are UTF-8.
   return {

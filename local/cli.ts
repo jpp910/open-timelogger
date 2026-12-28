@@ -6,6 +6,8 @@ import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { addTotals } from "@/core/money";
+import { projectSummary } from "@/core/views";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { startBackups } from "./backup";
@@ -99,6 +101,15 @@ async function check(folder: string) {
     // Also when it fails: open, it would keep the update waiting.
     await server.stop();
   }
+}
+
+/** The totals of a folder of hours, as the app shows them: each project is the sum of its periods. */
+async function totalsIn(folder: string) {
+  const { projects, periods, entries } = (await openStore(folder).read()).state;
+  const { minutes, cents } = addTotals(
+    projects.map((p) => projectSummary(p.id, periods, entries).total),
+  );
+  return { projects: projects.length, entries: entries.length, minutes, cents };
 }
 
 const show = (url: string) =>
@@ -196,7 +207,7 @@ async function main() {
   if (command === "update") return runUpdate(root);
   if (command === "stop") return stopProgram(root);
   if (command === "check") return void console.log(JSON.stringify(await check(root)));
-  if (command === "sum") return void console.log(await sumOf(places(root).data));
+  if (command === "sum") return void console.log(await totalsIn(places(root).data));
   if (command === "use" && copy) {
     if (!existsSync(programOf(root, copy))) throw new Error(`there is no version ${copy}`);
     const steps = stepsOf(root, () => Promise.reject(new Error("nothing to build")));
@@ -205,7 +216,7 @@ async function main() {
   if (command === "restore" && copy) {
     if (await whoAnswers((await readConfig(root)).port)) throw new Error("close the app first");
     const { kept } = await restore(path.resolve(copy), places(root).data);
-    return void console.log(await sumOf(places(root).data), { kept });
+    return void console.log(await totalsIn(places(root).data), { kept });
   }
   if (command === "install") {
     const config: Config = {
