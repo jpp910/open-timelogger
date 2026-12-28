@@ -37,9 +37,10 @@ async function readBody(request: IncomingMessage) {
   let size = 0;
   for await (const part of request as AsyncIterable<Buffer>) {
     size += part.length;
-    if (size > MAX_BODY) return null;
-    parts.push(part);
+    // Read to the end without keeping it: what is left unread would block the same connection.
+    if (size <= MAX_BODY) parts.push(part);
   }
+  if (size > MAX_BODY) return null;
   try {
     return JSON.parse(Buffer.concat(parts).toString("utf8")) as Record<string, unknown> | null;
   } catch {
