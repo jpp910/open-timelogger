@@ -20,3 +20,12 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **Testes:** 210 passaram e 0 falharam. No telemóvel, os avisos tapavam o botão de exportar e não desapareciam com o dedo em cima: agora os cliques passam através deles e saem sempre ao fim de uns segundos. O limite de tempo do percurso mais longo, que eu tinha subido por causa disto, voltou aos 90 segundos.
 - **Mudança de plano:** a app do João vai correr no PC dele, e não no Railway. Fica sem efeito o «instalar no Railway» da entrada anterior.
 - **Pendente:** versão para o PC, validar à mão as seis contas e decidir os prazos do aviso de privacidade.
+
+### 2026-12-28 · 🔴 Risco · Versão para o PC
+
+- **O que mudou:** a app também corre num só PC, aberta por um atalho, sem servidor, base de dados, login nem custos mensais. As horas ficam num ficheiro, com cópias numa pasta à escolha. A atualização faz-se num passo: experimenta a versão nova numa cópia das horas e, se algo falhar, volta à anterior. O guia é o `docs/LOCAL.md`.
+- **PR:** https://github.com/jpp910/open-time-logger/pull/8, à espera do "podes juntar", depois do PR 7.
+- **Decisões do João:** abrir sem login e cópias só na pasta escolhida. As horas reais só passam com o OK dele.
+- **Revisões:** à primeira, o revisor não aprovou: uma atualização falhada podia pôr de lado horas acabadas de registar. Corrigido, com testes que usam programas a sério, e aprovado à segunda. Um teste deste ramo passou a esperar o contrário por causa disso: horas registadas durante uma atualização que falha ficam, em vez de voltarem as de antes.
+- **Testes:** 265 passaram e 0 falharam. Ensaiado num PC com dados inventados: instalar, copiar, repor, desligar a pasta das cópias e atualizar.
+- **Pendente:** instalar com os atalhos, reiniciar o PC, experiência do João com dados inventados e só depois a passagem das horas.
