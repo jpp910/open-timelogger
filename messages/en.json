@@ -445,5 +445,30 @@
     "reset": "Restore the samples",
     "resetDone": "Samples restored",
     "code": "See the code"
+  },
+  "Local": {
+    "stopped": "The program is stopped and nothing you do here is saved. Open it again with the Timelogger shortcut.",
+    "stoppedTimer": "The timer keeps counting. When you stop it, check when the entry ends.",
+    "damaged": "The file with the hours is damaged, and the app does not change it. Leave the data folder as it is: restore the last good copy.",
+    "missing": "The file with the hours is not in its place. The app does not create another: restore the last good copy.",
+    "newer": "The file with the hours comes from a newer version of the program. Update the program.",
+    "unreadable": "Could not read the file with the hours. The app keeps trying.",
+    "lastCopy": "Last good copy: {date}.",
+    "backupFailed": "The backup failed: the folder of the copies may be disconnected. The app tries again every minute.",
+    "noCopy": "There is no copy yet.",
+    "backupOff": "Your hours have no backups: the folder for them is missing.",
+    "newVersion": "The program was updated.",
+    "reload": "Reload",
+    "loading": "Opening your hours…",
+    "notOpenedTitle": "timelogger did not open",
+    "notOpened": "Your hours were not changed. This is the reason:",
+    "updating": "Updating timelogger. It takes a few minutes. Do not close this window.",
+    "updateSame": "You already had the newest version.",
+    "updated": "Updated. The hours are the same. You can close this window.",
+    "updateKept": "The new version did not pass the check. The earlier version stays, with the hours as they were.",
+    "updateFailed": "Could not update. The earlier version stays, with the hours as they were.",
+    "pressEnter": "Press Enter to close.",
+    "shortcutOpen": "Timelogger",
+    "shortcutUpdate": "Update Timelogger"
   }
 }

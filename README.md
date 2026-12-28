@@ -21,6 +21,10 @@ The interface comes in Portuguese and English, on phones and computers. It is on
 
 Prices are in euros. Values are calculated for whole minutes and rounded to the cent in each entry, so the total is always the sum of what you see.
 
+## Only for you, on one Windows computer
+
+The [PC edition](docs/LOCAL.md) opens from a shortcut and keeps the hours in a file, with copies in a folder you choose. No database, no sign-in, no monthly cost.
+
 ## Install it on your computer
 
 You need [Node.js 22](https://nodejs.org), [pnpm 9](https://pnpm.io/installation) and [Docker](https://www.docker.com/products/docker-desktop/), which runs the database.

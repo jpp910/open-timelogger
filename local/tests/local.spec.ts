@@ -1,0 +1,123 @@
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import { expect } from "@playwright/test";
+import { addHours, chooseProject, createProject, figure, openTab } from "../../tests/screen";
+import { test } from "./program";
+
+const day = (ago: number) =>
+  new Date(Date.now() - ago * 86_400_000).toLocaleDateString("sv", { timeZone: "Europe/Lisbon" });
+const project = { code: "L-1", name: "Muro", price: "45,50", start: day(20), end: day(-10) };
+
+test("abrir pelo atalho, registar horas, fechar, abrir outra vez e está tudo lá", async ({
+  app,
+  page,
+}) => {
+  expect(await app.launch("open")).toBe(app.url);
+  await page.goto(app.url);
+  await expect(page.getByText("Comece por criar um projeto")).toBeVisible();
+  await openTab(page, "Projetos");
+  await createProject(page, project);
+  await openTab(page, "Horas");
+  const hours = {
+    project: "Muro",
+    description: "Visita",
+    day: day(1),
+    start: "09:00",
+    end: "10:20",
+  };
+  await addHours(page, hours);
+  await page.getByLabel("O que está a fazer?").fill("A contar");
+  await chooseProject(page.getByRole("main"), "Muro");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  await app.launch("stop");
+  await app.launch("open");
+  await page.reload();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByLabel("O que está a fazer?")).toHaveValue("A contar");
+  await expect(page.getByRole("button", { name: /Visita/ })).toBeVisible();
+  await page.goto(`${app.url}/#/costs?view=month&day=${day(1)}`);
+  await expect(page.getByRole("main")).toContainText("60,67");
+  await expect(figure(page, "Horas faturáveis")).toContainText("1h 20m");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("se o programa parar, o ecrã avisa e recupera quando ele volta", async ({ app, page }) => {
+  await app.launch("open");
+  await page.goto(app.url);
+  await openTab(page, "Projetos");
+  await createProject(page, project);
+  await openTab(page, "Horas");
+  await chooseProject(page.getByRole("main"), "Muro");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  await app.launch("stop");
+  const alert = page.getByRole("alert").filter({ hasText: "O programa está parado" });
+  await expect(alert).toBeVisible({ timeout: 15_000 });
+  await expect(alert).toContainText("O cronómetro continua a contar");
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByText("Não foi possível confirmar").first()).toBeVisible();
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  await app.launch("open");
+  await expect(alert).toBeHidden({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByText("Registo guardado").first()).toBeVisible();
+});
+
+test("clicar duas vezes no atalho não abre dois programas", async ({ app }) => {
+  const opened = await Promise.all([app.launch("open"), app.launch("open"), app.launch("open")]);
+  expect(opened).toEqual([app.url, app.url, app.url]);
+  await app.launch("stop");
+  await expect(fetch(`${app.url}/api/status`)).rejects.toThrow();
+});
+
+test("sem a pasta das cópias, a app funciona e avisa", async ({ app, page }) => {
+  renameSync(app.nas, `${app.nas}-desligada`);
+  await app.launch("open");
+  await page.goto(app.url);
+  await expect(page.getByRole("status")).toContainText("A cópia de segurança falhou");
+  await expect(page.getByRole("status")).toContainText("Ainda não há nenhuma cópia");
+  await openTab(page, "Projetos");
+  await createProject(page, project);
+});
+
+test("com o ficheiro das horas estragado, a app explica e não mexe nele", async ({ app, page }) => {
+  const file = path.join(app.data, "hours.json");
+  const broken = readFileSync(file, "utf8").slice(0, -30);
+  writeFileSync(file, broken);
+  await app.launch("open");
+  await page.goto(app.url);
+  await expect(page.getByRole("alert")).toContainText("O ficheiro das horas está estragado");
+  await expect(page.getByRole("button", { name: "Iniciar" })).toHaveCount(0);
+  expect(readFileSync(file, "utf8")).toBe(broken);
+});
+
+test("se não abrir, o atalho mostra uma página com o motivo", async ({ app }) => {
+  const config = path.join(app.data, "config.json");
+  const good = readFileSync(config, "utf8");
+  writeFileSync(config, "{}");
+  const page = await app.launch("open");
+  expect(page).toMatch(/^file:.*timelogger-problem\.html$/);
+  expect(readFileSync(new URL(page), "utf8")).toContain("As suas horas não foram alteradas");
+  writeFileSync(config, good);
+});
+
+test("os avisos são acessíveis e nada sai da largura do ecrã", async ({ app, page }) => {
+  renameSync(app.nas, `${app.nas}-desligada`);
+  await app.launch("open");
+  await page.goto(app.url);
+  const check = async () => {
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  };
+  await expect(page.getByRole("status")).toBeVisible();
+  await check();
+  await app.launch("stop");
+  await expect(page.getByRole("alert").first()).toBeVisible({ timeout: 15_000 });
+  await check();
+});
