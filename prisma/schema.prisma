@@ -1,0 +1,218 @@
+// Database schema.
+//
+// - Everything a person records has userId, and the links use composite keys (userId, id): the
+//   database itself refuses to link an entry to someone else's project.
+// - Extra rules (CHECK, no overlapping periods) live in the migrations, in SQL.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── People and sign-in (Better Auth) ────────────────────────────────────────
+
+model User {
+  id               String      @id
+  name             String
+  email            String      @unique
+  emailVerified    Boolean     @default(false)
+  image            String?
+  twoFactorEnabled Boolean?    @default(true)
+  /// "pt" or "en"
+  locale           String      @default("pt")
+  /// Invites and disables accounts. Never sees anyone else's hours.
+  isAdmin          Boolean     @default(false)
+  disabledAt       DateTime?
+  /// IANA. New entries are recorded in it.
+  timeZone         String      @default("Europe/Lisbon")
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  twoFactors       TwoFactor[]
+  projects         Project[]
+  timer            Timer?
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  /// Password hash (only Better Auth touches it).
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Verification codes and password recovery links.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([userId])
+}
+
+/// Limits per person, email or origin (sign-in, code, recovery). Apart from RateLimit, where Better
+/// Auth deletes what is older than its own window.
+model Attempt {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+/// Better Auth's own limit of requests.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+/// Invitation by single-use link. Only a hash of the link is stored.
+model Invite {
+  id         String    @id @default(cuid())
+  email      String
+  tokenHash  String    @unique
+  locale     String    @default("pt")
+  isAdmin    Boolean   @default(false)
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email])
+}
+
+/// Activity: sign-ins, exports, accounts, reopened periods. No passwords, no hours, no
+/// descriptions. No link to User: the record survives the account, with only its id.
+model AuditLog {
+  id     String   @id @default(cuid())
+  userId String?
+  at     DateTime @default(now())
+  action String
+  /// Id of what it was about (a period, an account).
+  target String?
+
+  @@index([userId, at])
+  @@index([at])
+}
+
+/// Ids of deleted accounts, to delete them again after restoring an old backup.
+model DeletedAccount {
+  userId String   @id
+  at     DateTime @default(now())
+}
+
+// ─── Hours ───────────────────────────────────────────────────────────────────
+
+model Project {
+  id          String   @id
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  /// A colour name of the design system (core/types.ts).
+  color       String
+  billable    Boolean
+  notes       String   @default("")
+  archived    Boolean  @default(false)
+  autoPeriods Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  periods     Period[]
+  entries     Entry[]
+  timers      Timer[]
+
+  @@unique([userId, id])
+}
+
+model Period {
+  id             String   @id
+  userId         String
+  projectId      String
+  project        Project  @relation(fields: [userId, projectId], references: [userId, id], onDelete: Cascade)
+  start          DateTime @db.Date
+  /// Included in the period.
+  end            DateTime @db.Date
+  rateCents      Int
+  plannedMinutes Int?
+  invoiced       Boolean  @default(false)
+  anchorDay      Int
+
+  @@index([userId, projectId, start])
+}
+
+model Entry {
+  id          String   @id
+  userId      String
+  projectId   String
+  project     Project  @relation(fields: [userId, projectId], references: [userId, id], onDelete: Cascade)
+  description String   @default("")
+  billable    Boolean
+  startedAt   DateTime @db.Timestamptz(3)
+  endedAt     DateTime @db.Timestamptz(3)
+  /// The day it was worked, in timeZone. Decides the billing period.
+  day         DateTime @db.Date
+  timeZone    String
+  /// Price per hour stored with the entry.
+  rateCents   Int
+
+  @@index([userId, day])
+  @@index([userId, projectId, day])
+}
+
+/// The running stopwatch: one per person, by the key itself.
+model Timer {
+  userId      String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId   String
+  project     Project  @relation(fields: [userId, projectId], references: [userId, id], onDelete: Cascade)
+  description String   @default("")
+  billable    Boolean
+  startedAt   DateTime @db.Timestamptz(3)
+  timeZone    String
+}

@@ -1,0 +1,11 @@
+**/node_modules
+.git
+.next
+.env*
+.outbox
+.storage
+docs
+generated
+playwright-report
+test-results
+**/*key*.txt

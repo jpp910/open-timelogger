@@ -1,0 +1,135 @@
+import { addDays, eachDay, endOfMonth, local, startOfMonth, startOfWeek } from "./dates";
+import { minutesOf, totals, type Totals } from "./money";
+import { periodOn, periodsOf } from "./periods";
+import type { Entry, Period } from "./types";
+
+// Figures of the screens. All of them are sums of the same entries (money.ts), so the day, week,
+// month and billing views and the CSV never disagree.
+
+export type Segment = { projectId: string; minutes: number; billableMinutes: number };
+export type Bar = { key: string; minutes: number; segments: Segment[] };
+
+export function rangeOf(view: "day" | "week" | "month", day: string) {
+  if (view === "day") return { from: day, to: day };
+  if (view === "week") {
+    const from = startOfWeek(day);
+    return { from, to: addDays(from, 6) };
+  }
+  return { from: startOfMonth(day), to: endOfMonth(day) };
+}
+
+class Bars {
+  private readonly bars = new Map<string, Map<string, Segment>>();
+  constructor(private readonly keys: string[]) {
+    for (const key of keys) this.bars.set(key, new Map());
+  }
+  add(key: string, entry: Entry, minutes: number) {
+    const bar = this.bars.get(key);
+    if (!bar || minutes === 0) return;
+    const s = bar.get(entry.projectId) ?? {
+      projectId: entry.projectId,
+      minutes: 0,
+      billableMinutes: 0,
+    };
+    s.minutes += minutes;
+    if (entry.billable) s.billableMinutes += minutes;
+    bar.set(entry.projectId, s);
+  }
+  list(order: string[]): Bar[] {
+    return this.keys.map((key) => {
+      const segments = [...this.bars.get(key)!.values()].sort(
+        (a, b) => order.indexOf(a.projectId) - order.indexOf(b.projectId),
+      );
+      return { key, segments, minutes: segments.reduce((sum, s) => sum + s.minutes, 0) };
+    });
+  }
+}
+
+/** One bar per day, empty days included. `order`: the projects, from the bottom up. */
+export function dayBars(entries: Entry[], from: string, to: string, order: string[]): Bar[] {
+  const bars = new Bars(eachDay(from, to));
+  for (const e of entries) bars.add(e.day, e, minutesOf(e));
+  return bars.list(order);
+}
+
+/** One bar per hour of the day ("00" to "23"). */
+export function hourBars(entries: Entry[], order: string[]): Bar[] {
+  const bars = new Bars(Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")));
+  for (const e of entries) {
+    let at = Date.parse(e.startedAt);
+    let left = minutesOf(e);
+    while (left > 0) {
+      const { time } = local(at, e.timeZone);
+      const minutes = Math.min(left, 60 - Number(time.slice(3)));
+      bars.add(time.slice(0, 2), e, minutes);
+      left -= minutes;
+      at += minutes * 60_000;
+    }
+  }
+  return bars.list(order);
+}
+
+export type ProjectShare = Totals & { projectId: string; percent: number };
+
+/** Projects of these entries, with most hours first. */
+export function byProject(entries: Entry[]): ProjectShare[] {
+  const groups = new Map<string, Entry[]>();
+  for (const e of entries) groups.set(e.projectId, [...(groups.get(e.projectId) ?? []), e]);
+  const all = totals(entries).minutes;
+  return [...groups]
+    .map(([projectId, list]) => {
+      const t = totals(list);
+      return { projectId, ...t, percent: all ? Math.round((t.minutes / all) * 100) : 0 };
+    })
+    .sort((a, b) => b.minutes - a.minutes);
+}
+
+export const daysWorked = (entries: Entry[]) => new Set(entries.map((e) => e.day)).size;
+
+export type PeriodTotals = Totals & {
+  periodId: string;
+  /** Entries with a price other than the period's (dates changed, or brought from another app). */
+  otherPrice: number;
+};
+export type ProjectSummary = {
+  projectId: string;
+  total: Totals;
+  periods: PeriodTotals[];
+  /** Hours on days without a period: counted in the total, in no invoice. */
+  outside: Totals;
+};
+
+/** Billable entries with a price other than the period's, even at zero. */
+export const otherPriced = (entries: Entry[], period: Pick<Period, "rateCents">) =>
+  entries.filter((e) => e.billable && e.rateCents !== period.rateCents).length;
+
+export function projectSummary(
+  projectId: string,
+  periods: Period[],
+  entries: Entry[],
+): ProjectSummary {
+  const own = entries.filter((e) => e.projectId === projectId);
+  const inside = new Map<string, Entry[]>();
+  const outside: Entry[] = [];
+  for (const e of own) {
+    const period = periodOn(periods, projectId, e.day);
+    if (!period) outside.push(e);
+    else inside.set(period.id, [...(inside.get(period.id) ?? []), e]);
+  }
+  return {
+    projectId,
+    total: totals(own),
+    outside: totals(outside),
+    periods: periodsOf(periods, projectId).map((p) => {
+      const list = inside.get(p.id) ?? [];
+      return {
+        periodId: p.id,
+        ...totals(list),
+        otherPrice: otherPriced(list, p),
+      };
+    }),
+  };
+}
+
+export const byTime = (a: Entry, b: Entry) =>
+  a.day === b.day ? a.startedAt.localeCompare(b.startedAt) : a.day < b.day ? -1 : 1;

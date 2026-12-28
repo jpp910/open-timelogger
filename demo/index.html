@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- A static host may not let us choose headers: the policy goes here. Nothing is ever sent. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="description" content="Open Time Logger: demo with made-up data." />
+    <title>time logger · demo</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This demo needs JavaScript.</noscript>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

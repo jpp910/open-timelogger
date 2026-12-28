@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Light theme only. Keep this line: without it Tailwind v4 applies the shadcn components' `dark:`
+   classes when the computer is in dark mode. This way it never does. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* shadcn base radius = radius-lg (cards, panels, menus, dialogs and notices). */
+  --radius: 18px;
+
+  --background: #F6F6F4;
+  --foreground: #14181F;
+  --card: #FFFFFF;
+  --card-foreground: #14181F;
+  --popover: #FFFFFF;
+  --popover-foreground: #14181F;
+  --primary: #182C54;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E9E9E4;
+  --secondary-foreground: #182C54;
+  --muted: #EFEFEB;
+  --muted-foreground: #5C626E;
+  --accent: #EFEFEB;
+  --accent-foreground: #14181F;
+  --destructive: #B23A30;
+  --border: #DCDCD6;
+  --input: #8C919B;
+  --ring: #182C54;
+
+  --success: #2E7A4E;
+  --warning: #8F5C00;
+  --status-tint: #E4EAF7;
+  /* Zone backgrounds (screen labels) and the dark green that passes 4.5:1 over green-tint
+     (#246240, 6.0:1). */
+  --blue-tint: #DCE4F5;
+  --green-tint: #DDEFE3;
+  --amber-tint: #F6E7C8;
+  --success-strong: #246240;
+  --shine: #F7F7F4;
+  /* Shadows: cards (almost only below), primary button and floating elements. */
+  --shadow-card: 0 24px 48px -34px rgb(24 44 84 / 0.45);
+  --shadow-button: 0 12px 24px -12px rgb(24 44 84 / 0.6);
+  --shadow-float: 0 18px 40px -14px rgb(20 24 31 / 0.3);
+  --overlay: rgb(15 20 32 / 0.4);
+
+  /* Project colours (core/types.ts), in charts and next to the name. Always with the name: colour
+     is never the only clue. */
+  --project-navy: #182C54;
+  --project-green: #2E7A4E;
+  --project-amber: #B87400;
+  --project-red: #A8443A;
+  --project-purple: #6B4FA0;
+  --project-teal: #1F7A8C;
+  --project-pink: #A33D76;
+  --project-gray: #5C626E;
+  --grid: #E6E6E1;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* sm only on checkboxes (and the focus of text links); md on fields and Calendar blocks; lg on
+     cards, panels, menus, dialogs and notices. */
+  --radius-sm: 4px;
+  --radius-md: 10px;
+  --radius-lg: var(--radius);
+  /* Logo square: 7 px radius. */
+  --radius-logo: 7px;
+
+  /* Own type scale; everything else uses Tailwind's. */
+  --text-display: 32px;
+  --text-display--line-height: 38px;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 800;
+  --text-kicker: 11px;
+  --text-kicker--line-height: 16px;
+  --text-kicker--letter-spacing: 0.1em;
+  --text-kicker--font-weight: 700;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-status-tint: var(--status-tint);
+  --color-blue-tint: var(--blue-tint);
+  --color-green-tint: var(--green-tint);
+  --color-amber-tint: var(--amber-tint);
+  --color-success-strong: var(--success-strong);
+  --color-shine: var(--shine);
+  --shadow-card: var(--shadow-card);
+  --shadow-button: var(--shadow-button);
+  --shadow-float: var(--shadow-float);
+  --color-overlay: var(--overlay);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  /* The interface uses body text (14/20). */
+  body { @apply bg-background text-foreground font-sans text-sm antialiased; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+  --duration-data: 600ms;
+}
+
+@theme {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-shimmer: shimmer 1.5s linear infinite;
+  /* Skeletons: nothing until 300 ms; then they appear and the shine crosses them. */
+  --animate-skeleton: appear 150ms var(--ease-out) 300ms both, shimmer 1.5s linear 300ms infinite;
+
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @keyframes appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Toasts: come in rising 16 px with a 400 ms fade; leave with a fade and 8 px to the right in
+   260 ms. The others move with Sonner's own transition. With "reduce motion", Sonner already turns
+   transitions off. */
+[data-sonner-toaster] [data-sonner-toast][data-y-position="bottom"][data-mounted="false"] {
+  --y: translateY(16px);
+}
+[data-sonner-toaster] [data-sonner-toast] {
+  transition: transform 400ms var(--ease-out), opacity 400ms var(--ease-out), height 400ms var(--ease-out);
+}
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(calc(var(--lift) * var(--offset))) translateX(8px);
+  opacity: 0;
+  transition: transform var(--duration-slow) var(--ease-in), opacity var(--duration-slow) var(--ease-in);
+}
+
