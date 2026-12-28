@@ -11,6 +11,7 @@ import { PROJECT_COLORS, type Project, type ProjectColor } from "@/core/types";
 import { colorOf, Field, FormDialog, SwitchField } from "./parts";
 import { PeriodFields, PlannedField, usePeriodForm } from "./period-form";
 import { useApp, useErrorText } from "./provider";
+import { newId } from "@/lib/new-id";
 
 /** Create a project, with its first period, or change one. Mounted only while open. */
 export function ProjectDialog({ project, onClose }: { project?: Project; onClose: () => void }) {
@@ -32,7 +33,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
   const [billable, setBillable] = useState(project?.billable ?? true);
   const [autoPeriods, setAutoPeriods] = useState(project?.autoPeriods ?? true);
   const [notes, setNotes] = useState(project?.notes ?? "");
-  const [newId] = useState(() => crypto.randomUUID());
+  const [formId] = useState(newId);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const first = usePeriodForm(
@@ -55,7 +56,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
     const result = await app.run(
       was
         ? { type: "project.update", id: was.id, ...fields, was }
-        : { type: "project.create", id: newId, ...fields, period: period! },
+        : { type: "project.create", id: formId, ...fields, period: period! },
     );
     if (!result.ok) return setError(errorText(result));
     notify("done", project ? t("saved") : t("created"));

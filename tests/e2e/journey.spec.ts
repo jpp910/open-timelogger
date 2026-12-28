@@ -16,8 +16,7 @@ import { daysAgo, signIn } from "./helpers";
 test("do projeto à fatura: horas, mudança de preço, período faturado e CSV", async ({
   page,
 }, info) => {
-  // The longest journey: on a busy computer 90 s were not always enough.
-  test.setTimeout(150_000);
+  test.setTimeout(90_000);
   const problems = watchProblems(page);
   await signIn(page, emailOf("journey", info.project.name));
   await expect(page.getByText("Comece por criar um projeto")).toBeVisible();

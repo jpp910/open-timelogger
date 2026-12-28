@@ -14,6 +14,7 @@ import type { Entry } from "@/core/types";
 import { duration } from "@/lib/format/hours";
 import { Confirm, Field, FormDialog, ProjectSelect, SwitchField } from "./parts";
 import { useApp, useErrorText, useFormat } from "./provider";
+import { newId } from "@/lib/new-id";
 
 /** Add hours by hand (`entry` absent) or change an entry. Mounted only while open. */
 export function EntryDialog({
@@ -39,7 +40,7 @@ export function EntryDialog({
   const [billable, setBillable] = useState(
     entry?.billable ?? app.project(projectId)?.billable ?? true,
   );
-  const [newId] = useState(() => crypto.randomUUID());
+  const [formId] = useState(newId);
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -62,7 +63,7 @@ export function EntryDialog({
     const result = await app.run(
       entry
         ? { type: "entry.update", id: entry.id, ...fields, was: entry }
-        : { type: "entry.create", id: newId, ...fields },
+        : { type: "entry.create", id: formId, ...fields },
     );
     if (!result.ok) return setError(errorText(result));
     notify("done", t("saved"));
