@@ -1,8 +1,9 @@
 import type { Command, CommandOf } from "./commands";
 import { addDays, dayOfMonth, instantOf, local, startOfDay, today } from "./dates";
-import { minutesOf, totals, type Totals } from "./money";
+import { minutesIn, secondsOf, totals, type Totals } from "./money";
 import { contains, missingPeriods, overlaps, periodOn, periodsOf, rateOn } from "./periods";
 import type { Entry, Period, Project, State, Timer } from "./types";
+import { projectSummary } from "./views";
 
 // Every rule that changes something. `run` receives the state and a command and returns what
 // changes, or why it cannot be done; it touches nothing itself. The server runs it with the
@@ -275,7 +276,7 @@ function instants(
 
 const count = (entries: Entry[]) => ({
   entries: entries.length,
-  minutes: entries.reduce((sum, e) => sum + minutesOf(e), 0),
+  minutes: minutesIn(entries.reduce((sum, e) => sum + secondsOf(e), 0)),
 });
 
 /**
@@ -310,7 +311,10 @@ function rearrange(
       repriced: count(changed),
       before: totals(inside(before, entries)),
       after: totals(inside(after, updated)),
-      projectCents: { before: totals(entries).cents, after: totals(updated).cents },
+      projectCents: {
+        before: projectSummary(projectId, before, entries).total.cents,
+        after: projectSummary(projectId, after, updated).total.cents,
+      },
       left: count(
         entries.filter(
           (e) => periodOn(before, projectId, e.day) && !periodOn(after, projectId, e.day),

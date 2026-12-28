@@ -44,19 +44,19 @@ test("criar um projeto, juntar horas, mudar o preço e exportar", async ({ page 
 
   await openTab(page, "Projetos");
   await page.getByRole("button", { name: /Meu projeto/ }).click();
-  await expect(figure(page, "Valor no total")).toContainText("150,00");
+  await expect(figure(page, "Valor no total")).toContainText("149,85");
   await page.getByRole("button", { name: /31 dias/ }).click();
   await dialog(page).getByLabel("Preço por hora").fill("50");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
-  await expect(dialog(page)).toContainText(/150,00\s€ passa a 166,67\s€/);
+  await expect(dialog(page)).toContainText(/149,85\s€ passa a 166,50\s€/);
   await dialog(page).getByRole("button", { name: "Aplicar" }).click();
-  await expect(figure(page, "Valor no total")).toContainText("166,67");
+  await expect(figure(page, "Valor no total")).toContainText("166,50");
   await page.getByRole("button", { name: /Opções/ }).click();
   await page.getByRole("menuitem", { name: "Ver custos e exportar" }).click();
-  await expect(figure(page, "A faturar")).toContainText("166,67");
+  await expect(figure(page, "A faturar")).toContainText("166,50");
   const { name, text } = await downloadCsv(page);
   expect(name).toMatch(/^X-1.*\.csv$/);
-  expect(text).toContain("166,67");
+  expect(text).toContain("166,50");
 });
 
 test("fica guardado ao recarregar; repor os exemplos começa de novo", async ({ page }) => {

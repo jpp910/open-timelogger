@@ -6,6 +6,7 @@ import { readActive, writeActive } from "./config";
 import { sameDisk } from "./install";
 import { lockUpdate, mustWait, PASS } from "./lock";
 import { hours, place, project } from "./test-helpers";
+import { readState, writeState } from "./state-file";
 import { sumOf, update, type Steps } from "./update";
 
 vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -64,6 +65,41 @@ describe("atualizar", () => {
     expect(await readFile(program, "utf8")).toBe("// v2");
     const [copy] = await readdir(path.join(p.data, "before-update"));
     expect(await readFile(path.join(p.data, "before-update", copy!), "utf8")).toBe(p.before);
+    expect(await p.now()).toBe(p.before);
+  });
+
+  it("o número de controlo é o das versões já instaladas, que o comparam como texto", async () => {
+    const p = await installed();
+    const { state, savedAt } = await readState(p.file);
+    const [first] = state.entries;
+    // Three times 1:00:20,5 or so, at 50 €: the screen says 150,50 €.
+    const entries = [3620.5, 3620.5, 3613.5].map((s, i) => ({
+      ...first!,
+      id: `e${i}`,
+      rateCents: 5000,
+      endedAt: new Date(Date.parse(first!.startedAt) + s * 1000).toISOString(),
+    }));
+    await writeState(p.file, { ...state, entries }, savedAt);
+    expect(JSON.stringify(await sumOf(p.data))).toBe(
+      '{"projects":1,"entries":3,"minutes":180,"cents":15000}',
+    );
+  });
+
+  it("uma versão que corte os segundos dos registos é recusada", async () => {
+    const p = await installed({
+      check: async (_v, folder) => {
+        const file = path.join(folder, "hours.json");
+        const { state, savedAt } = await readState(file);
+        const entries = state.entries.map((e) => ({
+          ...e,
+          endedAt: new Date(Date.parse(e.endedAt) + 20_000).toISOString(),
+        }));
+        await writeState(file, { ...state, entries }, savedAt);
+        return sumOf(folder);
+      },
+    });
+    expect(await p.go()).toMatchObject({ end: "kept", different: false, aside: null });
+    expect(await p.active()).toBe("v1");
     expect(await p.now()).toBe(p.before);
   });
 

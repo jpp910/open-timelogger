@@ -251,6 +251,7 @@
     "chartLabel": "Gráfico: {title}. {total} no total.",
     "column": "Quando",
     "noProjects": "Os custos aparecem aqui depois de criar um projeto e registar horas.",
+    "rounding": "O valor calcula-se sobre a soma das horas faturáveis, arredondada a duas casas decimais. Somar os registos um a um pode dar uma pequena diferença.",
     "exportNewer": "As horas mudaram entretanto. O ficheiro tem o valor atual, {value}, e o ecrã já também."
   },
   "Account": {

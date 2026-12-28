@@ -1,7 +1,7 @@
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { totals } from "@/core/money";
+import type { Entry } from "@/core/types";
 import { places, readActive, writeActive } from "./config";
 import { lockUpdate } from "./lock";
 import { restore } from "./restore";
@@ -10,13 +10,57 @@ import { HOURS, openStore } from "./store";
 
 export type Sum = { projects: number; entries: number; minutes: number; cents: number };
 
+/**
+ * Check number of the entries, not what the screen shows: whole minutes, and cents rounded in each
+ * entry. An installed version compares its own with the one of the version it is about to use, as
+ * text, so this never changes, not even the order of the keys. Otherwise the update is refused.
+ */
+function checkNumber(entries: Entry[]) {
+  let [minutes, cents] = [0, 0];
+  for (const e of entries) {
+    const ms = Date.parse(e.endedAt) - Date.parse(e.startedAt);
+    const mine = Math.max(0, Math.floor(ms / 60_000));
+    minutes += mine;
+    if (e.billable) cents += Math.floor((mine * e.rateCents * 2 + 60) / 120);
+  }
+  return { minutes, cents };
+}
+
 /** What there is in a folder of hours, after using it as the app does. */
 export async function sumOf(folder: string): Promise<Sum> {
   const store = openStore(folder);
   await store.answer({ type: "base" });
   const { state } = await store.read();
-  const { minutes, cents } = totals(state.entries);
+  const { minutes, cents } = checkNumber(state.entries);
   return { projects: state.projects.length, entries: state.entries.length, minutes, cents };
+}
+
+/**
+ * The entries one by one, with seconds and prices, which the check number does not see in full.
+ * `null`: written in a way that only a newer version reads.
+ */
+async function entriesIn(folder: string) {
+  try {
+    const { state } = await readState(path.join(folder, HOURS));
+    return JSON.stringify(
+      state.entries
+        .map((e) => [
+          e.id,
+          e.projectId,
+          e.day,
+          e.startedAt,
+          e.endedAt,
+          e.timeZone,
+          e.billable,
+          e.rateCents,
+          e.description,
+        ])
+        .sort((a, b) => (a[0]! < b[0]! ? -1 : 1)),
+    );
+  } catch (error) {
+    if (error instanceof Unusable && error.problem === "newer") return null;
+    throw error;
+  }
 }
 
 export type Steps = {
@@ -83,6 +127,10 @@ export async function update(root: string, steps: Steps, now = new Date()): Prom
       const [expected, found] = [await sumOf(mine), await steps.check(version, its)];
       if (JSON.stringify(expected) !== JSON.stringify(found)) {
         throw new Error("the new version does not find the same hours");
+      }
+      const kept = await entriesIn(its);
+      if (kept !== null && kept !== (await entriesIn(mine))) {
+        throw new Error("the new version changes the entries");
       }
       if (!(await putInUse(root, version, steps))) throw new Error("it did not start well");
       return { end: "updated" };

@@ -43,7 +43,7 @@ test("abrir pelo atalho, registar horas, fechar, abrir outra vez e está tudo l�
   await expect(page.getByLabel("O que está a fazer?")).toHaveValue("A contar");
   await expect(page.getByRole("button", { name: /Visita/ })).toBeVisible();
   await page.goto(`${app.url}/#/costs?view=month&day=${day(1)}`);
-  await expect(page.getByRole("main")).toContainText("60,67");
+  await expect(page.getByRole("main")).toContainText("60,52");
   await expect(figure(page, "Horas faturáveis")).toContainText("1h 20m");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

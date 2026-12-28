@@ -1,8 +1,11 @@
 # Rules of the calculations
 
-- **Duration:** from start to end, in whole minutes. Seconds left over do not count.
-- **Value of an entry:** minutes × price per hour ÷ 60, rounded to the cent (half a cent goes up). Entries that are not billable are worth zero.
-- **Totals** add the entries already rounded. That is why every view and the CSV file give the same number.
+- **Duration:** from start to end, in whole seconds. The screen shows hours and whole minutes ("1h 30m"); the seconds it leaves out still count. That is why the days of a week, or the periods of a project, can show a minute less than their total.
+- **Value of an invoice:** the seconds of the billable entries of the period are added, turned into hours with two decimals, and only then multiplied by the price (half a hundredth and half a cent go up). Three entries that add up to 3 h 00 min 53 s are 3.01 h, which at 50 € are 150.50 €. When the entries of a period have different prices, each price makes its own calculation.
+- **One entry by itself** is worth the same calculation: 1h 20m is 1.33 h. Adding the entries one by one, or the lines of the CSV file, can give a small difference from the total. The screen and the file say so. The seconds in the file do add up.
+- **Total of a project:** the sum of its periods, each already rounded, and of the hours outside them, which are in no invoice.
+- **Day, week and month:** one calculation for each project and price, with the hours on screen. A month that touches two periods, or hours inside and outside a period, can differ from those invoices by about 0.01 h. For the same reason, creating or deleting a period can change the total of the project by that much.
+- **Values are never stored:** they are always calculated from the hours, also in invoiced periods. If a version changes these rules, the hours stay the same and the value shown can differ from an invoice sent before.
 - **Day of an entry:** the one in the person's time zone when it was made. It stays, even if the person changes time zone later. An entry is never longer than its day: work past midnight becomes one entry per day, each with the price of its own day.
 - **Clock changes:** what counts is the time that really passed. A night when the clock goes back has one hour more.
 

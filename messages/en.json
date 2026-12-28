@@ -251,6 +251,7 @@
     "chartLabel": "Chart: {title}. {total} in total.",
     "column": "When",
     "noProjects": "Costs show up here once you create a project and log hours.",
+    "rounding": "The value is calculated from the sum of the billable hours, rounded to two decimals. Adding the entries one by one can give a small difference.",
     "exportNewer": "The hours changed meanwhile. The file has the current amount, {value}, and now so does the screen."
   },
   "Account": {

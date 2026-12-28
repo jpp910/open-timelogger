@@ -16,7 +16,7 @@ import type { ScreenCommand } from "@/core/commands";
 import { today } from "@/core/dates";
 import type { Project } from "@/core/types";
 import { clockOffset } from "@/lib/clock";
-import { dayText, euros } from "@/lib/format/hours";
+import { dayText, decimalHours, euros } from "@/lib/format/hours";
 import { SignedOut } from "@/lib/server-api";
 
 type App = {
@@ -215,6 +215,7 @@ export function useFormat() {
     () => ({
       locale,
       money: (cents: number) => euros(cents, locale),
+      hours: (hundredths: number) => decimalHours(hundredths, locale),
       price: (cents: number) => t("perHour", { price: euros(cents, locale) }),
       day: (day: string, style: Parameters<typeof dayText>[1] = "short") =>
         dayText(day, style, locale),
