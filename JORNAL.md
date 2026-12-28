@@ -24,7 +24,7 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 ### 2026-12-28 · 🔴 Risco · Versão para o PC
 
 - **O que mudou:** a app também corre num só PC, aberta por um atalho, sem servidor, base de dados, login nem custos mensais. As horas ficam num ficheiro, com cópias numa pasta à escolha. A atualização faz-se num passo: experimenta a versão nova numa cópia das horas e, se algo falhar, volta à anterior. O guia é o `docs/LOCAL.md`.
-- **PR:** https://github.com/jpp910/open-time-logger/pull/8, à espera do "podes juntar", depois do PR 7.
+- **PR:** https://github.com/jpp910/open-time-logger/pull/8, juntado em 2026-12-28, depois do PR 7.
 - **Decisões do João:** abrir sem login e cópias só na pasta escolhida. As horas reais só passam com o OK dele.
 - **Revisões:** à primeira, o revisor não aprovou: uma atualização falhada podia pôr de lado horas acabadas de registar. Corrigido, com testes que usam programas a sério, e aprovado à segunda. Um teste deste ramo passou a esperar o contrário por causa disso: horas registadas durante uma atualização que falha ficam, em vez de voltarem as de antes.
 - **Testes:** 265 passaram e 0 falharam. Ensaiado num PC com dados inventados: instalar, copiar, repor, desligar a pasta das cópias e atualizar.
