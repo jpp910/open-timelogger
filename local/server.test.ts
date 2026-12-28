@@ -1,4 +1,5 @@
 import { request } from "node:http";
+import { connect } from "node:net";
 import { networkInterfaces } from "node:os";
 import { readFile, writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -114,6 +115,23 @@ describe("o servidor deste PC", () => {
     expect(await status({ command: "x".repeat(1_100_000) })).toBe(400);
     expect((await ask("GET", "/../package.json")).status).toBe(404);
     expect((await ask("GET", "/api/data?type=summary&projectId=x")).status).toBe(404);
+  });
+
+  it("depois de um pedido grande demais, a mesma ligação continua a responder", async () => {
+    const { port } = await open();
+    const [host, size] = [`Host: 127.0.0.1:${port}`, 3_000_000];
+    const socket = connect(port, "127.0.0.1");
+    let text = "";
+    socket.on("data", (part) => (text += part));
+    const origin = `Origin: http://127.0.0.1:${port}`;
+    socket.write(
+      `POST /api/command HTTP/1.1\r\n${host}\r\n${origin}\r\nContent-Length: ${size}\r\n\r\n`,
+    );
+    socket.write("x".repeat(size));
+    socket.write(`GET /api/status HTTP/1.1\r\n${host}\r\n\r\n`);
+    await vi.waitFor(() => expect(text.match(/HTTP\/1.1 \d+/g)).toHaveLength(2), 3_000);
+    expect(text.match(/HTTP\/1.1 \d+/g)).toEqual(["HTTP/1.1 400", "HTTP/1.1 200"]);
+    socket.destroy();
   });
 
   it("um segundo programa não arranca ao lado do primeiro", async () => {
