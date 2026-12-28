@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { AppLocale } from "@/i18n/routing";
 
-const KEY = "time-logger-demo-language";
+const KEY = "timelogger-demo-language";
 const listeners = new Set<() => void>();
 
 function first(): AppLocale {

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const out = path.join(tmpdir(), "time-logger-testes");
+const out = path.join(tmpdir(), "timelogger-testes");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(path.join(out, "images"), { recursive: true });
 
@@ -126,12 +126,12 @@ const skipped = all.filter((t) => t.skipped).length;
 const summary = `${all.filter((t) => t.ok).length} passaram, ${failed} falharam, ${skipped} saltados`;
 
 const page = `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Testes · time logger</title><style>
+<title>Testes · timelogger</title><style>
 body{font:15px/1.5 system-ui;max-width:1000px;margin:32px auto;padding:0 16px;color:#14181f;background:#f6f6f4}
 h1{margin:0}h2{font-size:18px;margin:32px 0 8px}ul{list-style:none;margin:0;padding:0;background:#fff;border:1px solid #dcdcd6;border-radius:14px}
 li{padding:10px 16px;border-top:1px solid #dcdcd6}li:first-child{border:0}.ok{color:#246240}.no{color:#b23a30}small{color:#5c626e}
 pre{white-space:pre-wrap;background:#efefeb;padding:12px;border-radius:8px}img{max-height:420px;max-width:100%;border:1px solid #dcdcd6;border-radius:8px;margin-top:8px}
-</style><h1>Testes do time logger</h1><p class="${failed ? "no" : "ok"}"><b>${summary}</b> · ${new Date().toLocaleString("pt-PT")}</p>
+</style><h1>Testes do timelogger</h1><p class="${failed ? "no" : "ok"}"><b>${summary}</b> · ${new Date().toLocaleString("pt-PT")}</p>
 ${suites
   .map(
     (s) =>

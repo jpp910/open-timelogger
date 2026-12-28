@@ -1,4 +1,4 @@
-import { commandSchema } from "@/core/commands";
+import { requestSchema } from "@/core/commands";
 import { prisma } from "@/server/data/db";
 import { runCommand } from "@/server/data/hours";
 import { json, sameOrigin, withSession } from "@/server/http";
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
       command?: unknown;
       preview?: unknown;
     } | null;
-    const command = commandSchema.safeParse(body?.command);
+    const command = requestSchema.safeParse(body?.command);
     if (!command.success) return json({ ok: false, error: "invalidInput" }, 400);
     return json(
       await runCommand(prisma, userId, command.data, { preview: body?.preview === true }),

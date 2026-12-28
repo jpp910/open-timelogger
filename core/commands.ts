@@ -29,6 +29,12 @@ const was = z
   .record(z.string().max(40), z.union([z.string().max(20_000), z.number(), z.boolean(), z.null()]))
   .optional();
 
+/**
+ * Made by the form that creates the row. The same form sent twice, because the first answer was
+ * lost, never creates two.
+ */
+const createdId = z.uuid().optional();
+
 const projectFields = {
   code: text(40).min(1),
   name: text(120).min(1),
@@ -56,6 +62,7 @@ const timerFields = { projectId: id, description: text(500), billable: z.boolean
 export const commandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("project.create"),
+    id: createdId,
     ...projectFields,
     period: z.object(periodFields),
   }),
@@ -91,12 +98,14 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("timer.stop"),
     startedAt: z.iso.datetime(),
+    /** When Stop was pressed, by the server's clock: the entry ends then, not when this arrives. */
+    pressedAt: z.iso.datetime().optional(),
     /** What the screen showed: the entry gets exactly this, or the timer keeps running. */
     ...z.object(timerFields).partial().shape,
     was,
   }),
   z.object({ type: z.literal("timer.discard"), startedAt: z.iso.datetime() }),
-  z.object({ type: z.literal("entry.create"), ...entryFields, seenRate }),
+  z.object({ type: z.literal("entry.create"), id: createdId, ...entryFields, seenRate }),
   z.object({ type: z.literal("entry.update"), id, ...entryFields, was, seenRate }),
   z.object({ type: z.literal("entry.delete"), id, was }),
   z.object({
@@ -108,11 +117,27 @@ export const commandSchema = z.discriminatedUnion("type", [
 export type Command = z.infer<typeof commandSchema>;
 export type CommandOf<T extends Command["type"]> = Extract<Command, { type: T }>;
 
+const guarded = new Set<string>(
+  commandSchema.options.filter((o) => "was" in o.shape).map((o) => o.shape.type.value),
+);
+/**
+ * What the server accepts from outside: a command that has `was` cannot leave it out. Archiving has
+ * none: it changes only that, whatever the rest of the row is by now.
+ */
+export const requestSchema = commandSchema.refine(
+  (command) =>
+    !guarded.has(command.type) ||
+    ("was" in command && command.was !== undefined && Object.keys(command.was).length > 0),
+);
+
 type Needs<C, K extends keyof C> = C & { [P in K]-?: NonNullable<C[P]> };
 type Guarded = {
   [T in Command["type"]]: CommandOf<T> extends { was?: unknown }
     ? Needs<CommandOf<T>, "was" & keyof CommandOf<T>>
     : CommandOf<T>;
 };
-/** What the screens may send: everything that changes a row has to say how it was. */
-export type ScreenCommand = Guarded[Command["type"]];
+type Created = "project.create" | "entry.create";
+/** What the screens may send: how the row was, or the id of the one they create. */
+export type ScreenCommand = {
+  [T in Command["type"]]: T extends Created ? Guarded[T] & { id: string } : Guarded[T];
+}[Command["type"]];

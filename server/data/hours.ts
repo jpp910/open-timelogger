@@ -137,7 +137,11 @@ export async function runCommand(
           await audit(tx, userId, command.type, command.id);
         }
       }
-      return { ok: true, ...(result.effect && { effect: result.effect }) };
+      return {
+        ok: true,
+        ...(result.effect && { effect: result.effect }),
+        ...(isEmpty(result.changes) && { unchanged: true as const }),
+      };
     },
     { maxWait: 10_000, timeout: 20_000 },
   );

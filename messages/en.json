@@ -1,6 +1,6 @@
 {
   "App": {
-    "name": "time logger",
+    "name": "timelogger",
     "description": "Hours per project, with flexible billing periods."
   },
   "GlobalError": {
@@ -59,6 +59,7 @@
     "invalidInput": "Check the fields you filled in.",
     "signedOut": "Your session has ended. Sign in again.",
     "offline": "Could not confirm. Check whether the change was made before trying again.",
+    "alreadySaved": "This was already saved, with other values. Close this and open it from the list to change it.",
     "formOutdated": "This was changed meanwhile, in another tab or device. Close it and open it again to see the current values.",
     "valuesChanged": "The hours of this period changed meanwhile, in another tab or device. See the new total and try again.",
     "priceChanged": "The price on that day changed meanwhile. See the new price and save again.",
@@ -93,6 +94,7 @@
     "discardText": "The timer stops and this time is not logged.",
     "keep": "Keep running",
     "stopped": "Entry saved: {duration}",
+    "stoppedBefore": "This timer had been stopped before. Check when the entry ends.",
     "add": "Add hours",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -306,7 +308,7 @@
   },
   "Privacy": {
     "title": "Privacy",
-    "intro": "What time logger keeps about you, why and for how long.",
+    "intro": "What timelogger keeps about you, why and for how long.",
     "whatTitle": "What is kept",
     "what": "Your name, email, language and time zone; the projects, notes, periods, prices, hours and descriptions you write; and an activity log (sign-ins, successful or not, exports and access changes), without your hours or descriptions. Also the IP address and type of browser of each session, until you sign out or 7 days pass without use. Project names and notes may identify your clients: write only what you need. Anyone who visits the sign-in screens, even without an account, also leaves their IP address, to limit attempts.",
     "whyTitle": "Why",
@@ -418,21 +420,21 @@
   },
   "Emails": {
     "code": {
-      "subject": "{code} is your time logger code",
+      "subject": "{code} is your timelogger code",
       "title": "Verification code",
-      "text": "Use this code to sign in to time logger. It is valid for 10 minutes.",
+      "text": "Use this code to sign in to timelogger. It is valid for 10 minutes.",
       "note": "If you did not try to sign in, someone may know your password: change it."
     },
     "reset": {
-      "subject": "Set a new password for time logger",
+      "subject": "Set a new password for timelogger",
       "title": "Set a new password",
       "text": "We received a request to set a new password for your account.",
       "button": "Set a new password",
       "note": "The link is valid for 1 hour and works only once. If you did not ask for this, ignore this email: your password does not change."
     },
     "invite": {
-      "subject": "Invitation to time logger",
-      "title": "You are invited to time logger",
+      "subject": "Invitation to timelogger",
+      "title": "You are invited to timelogger",
       "text": "Open the link to create your account and start logging hours.",
       "button": "Create account",
       "note": "The link is valid for {days} days and works only once. If you did not expect this invitation, ignore this email."

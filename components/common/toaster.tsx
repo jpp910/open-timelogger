@@ -34,7 +34,7 @@ function ToastCard({
         type="button"
         aria-label={t("close")}
         onClick={() => toast.dismiss(id)}
-        className="-m-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30"
+        className="pointer-events-auto -m-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30"
       >
         <X aria-hidden className="size-3.5" strokeWidth={1.5} />
       </button>
@@ -47,6 +47,10 @@ export function notify(kind: "done" | "error", text: string) {
   toast.custom((id) => <ToastCard id={id} kind={kind} text={text} />);
 }
 
+/**
+ * Clicks go through a notice to what is under it: on a phone it lands on top of buttons, and with
+ * the finger or the mouse there it would never leave. Only its close button takes them.
+ */
 export function Toaster() {
   const t = useTranslations("Toasts");
   return (
@@ -55,6 +59,7 @@ export function Toaster() {
       visibleToasts={2}
       duration={4500}
       gap={8}
+      toastOptions={{ className: "pointer-events-none" }}
       offset={24}
       mobileOffset={16}
       containerAriaLabel={t("region")}

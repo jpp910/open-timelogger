@@ -37,7 +37,7 @@ import { useApp, useFormat, useQuery } from "./provider";
 const VIEWS = ["day", "week", "month", "billing"] as const;
 type View = (typeof VIEWS)[number];
 
-const VIEW_KEY = "time-logger-view";
+const VIEW_KEY = "timelogger-view";
 
 function useLastView() {
   const stored = useSyncExternalStore(

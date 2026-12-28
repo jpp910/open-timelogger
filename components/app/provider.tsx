@@ -15,6 +15,7 @@ import type { Answers, Api, Base, CommandResult, Query } from "@/core/api";
 import type { ScreenCommand } from "@/core/commands";
 import { today } from "@/core/dates";
 import type { Project } from "@/core/types";
+import { clockOffset } from "@/lib/clock";
 import { dayText, euros } from "@/lib/format/hours";
 import { SignedOut } from "@/lib/server-api";
 
@@ -29,8 +30,8 @@ type App = {
   project: (id: string) => Project | undefined;
   /** Runs a command and refreshes the screen. The form shows the error. */
   run: (command: ScreenCommand) => Promise<CommandResult>;
-  /** The same, with a notice saying how it went. */
-  act: (command: ScreenCommand, done?: string) => Promise<CommandResult>;
+  /** The same, with a notice saying how it went. `unchanged`: when it had been done before. */
+  act: (command: ScreenCommand, done?: string, unchanged?: string) => Promise<CommandResult>;
   /** The newest `base`, also before the screen is drawn again. */
   latest: () => Base;
   /** Asks for everything again. */
@@ -63,14 +64,25 @@ export function AppProvider({
   const [version, setVersion] = useState(0);
   // Difference between the server's clock and this device's.
   const offset = useRef<number | null>(null);
+  // The page's own clock is only a first guess: it is already late by the time it gets here.
+  const measured = useRef(false);
+  const requests = useRef({ sent: 0, shown: 0 });
   const now = useCallback(() => Date.now() + (offset.current ?? 0), []);
   const [day, setDay] = useState(() => today(initial.now, initial.timeZone));
   const errorText = useErrorText();
 
   const refresh = useCallback(async () => {
+    const mine = ++requests.current.sent;
     try {
+      const asked = Date.now();
       const next = await api.query({ type: "base" });
-      offset.current = Date.parse(next.now) - Date.now();
+      // A slow answer never takes the place of a newer one.
+      if (mine < requests.current.shown) return;
+      requests.current.shown = mine;
+      const known = measured.current ? offset.current : null;
+      const server = Date.parse(next.now);
+      offset.current = clockOffset(known, { asked, answered: Date.now(), server });
+      measured.current = true;
       newest.current = next;
       setBase(next);
       setDay(today(next.now, next.timeZone));
@@ -79,6 +91,12 @@ export function AppProvider({
       if (error instanceof SignedOut) onSignedOut();
     }
   }, [api, onSignedOut]);
+
+  // What came with the page may be old (the browser's "back"), and so may its clock.
+  useEffect(() => {
+    const timer = setTimeout(() => void refresh(), 0);
+    return () => clearTimeout(timer);
+  }, [refresh]);
 
   useEffect(() => {
     offset.current ??= Date.parse(initial.now) - Date.now();
@@ -99,6 +117,9 @@ export function AppProvider({
       const result = await api.run(command);
       if (result.ok || OUTDATED.includes(result.error)) await refresh();
       else if (result.error === "signedOut") onSignedOut();
+      // It may have been saved, with only the answer lost: the screen shows what is there. Without
+      // waiting, because this may take as long as the command did.
+      else if (result.error === "offline") void refresh();
       return result;
     };
     const projects = new Map(base.projects.map((p) => [p.id, p]));
@@ -113,9 +134,10 @@ export function AppProvider({
       refresh,
       project: (id) => projects.get(id),
       signedOut: onSignedOut,
-      act: async (command, done) => {
+      act: async (command, done, unchanged) => {
         const result = await run(command);
         if (!result.ok) notify("error", errorText(result));
+        else if (result.unchanged && unchanged) notify("error", unchanged);
         else if (done) notify("done", done);
         return result;
       },
@@ -133,6 +155,8 @@ const OUTDATED: string[] = [
   "valuesChanged",
   "priceChanged",
   "timerChanged",
+  "timerRunning",
+  "alreadySaved",
 ];
 
 /** Text of a refused command, with the dates of the period in the way. */

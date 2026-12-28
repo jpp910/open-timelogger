@@ -23,6 +23,7 @@ export type EngineError =
   | "periodNotOver"
   | "periodHasTimer"
   | "onlyPeriod"
+  | "alreadySaved"
   | "formOutdated"
   | "valuesChanged"
   | "priceChanged"
@@ -101,6 +102,8 @@ export function entriesNeeded(
     case "entry.update":
     case "entry.delete":
       return { id: command.id };
+    case "entry.create":
+      return command.id ? { id: command.id } : {};
     default:
       return {};
   }
@@ -141,6 +144,17 @@ function assertAsSeen(row: object, was: Record<string, unknown> | undefined) {
   }
 }
 
+/**
+ * The row this form creates is there already: its first answer was lost. Sent again as it was,
+ * there is nothing to do; with something changed, the person has to know that it was not saved.
+ */
+function assertSameForm(row: object, form: object) {
+  const saved = new Map<string, unknown>(Object.entries(row));
+  if (Object.entries(form).some(([key, value]) => saved.get(key) !== value)) {
+    throw new Refused("alreadySaved");
+  }
+}
+
 function assertPrice(rateCents: number, seen: number | undefined) {
   if (seen !== undefined && seen !== rateCents) throw new Refused("priceChanged");
 }
@@ -149,6 +163,17 @@ function openProject(state: State, id: string) {
   const project = find(state.projects, id);
   if (project.archived) throw new Refused("projectArchived");
   return project;
+}
+
+/** How long a Stop may take to arrive and still count from when it was pressed. */
+export const STOP_DELAY_MS = 2 * 60_000;
+
+/** When Stop was pressed, never in the future nor too far back: a wrong clock changes little. */
+function stopTime(pressedAt: string | undefined, now: string) {
+  if (!pressedAt) return now;
+  const latest = Date.parse(now);
+  const time = Math.min(latest, Math.max(latest - STOP_DELAY_MS, Date.parse(pressedAt)));
+  return new Date(time).toISOString();
 }
 
 /** The running timer with what a screen changed, if it is still as that screen showed it. */
@@ -327,10 +352,16 @@ function shorten(other: Period, range: { start: string; end: string }): Period {
 }
 
 const HANDLERS: Handlers = {
-  "project.create"(state, { type: _type, period, ...fields }, env) {
+  "project.create"(state, { type: _type, id, period, ...fields }, env) {
+    const saved = state.projects.find((p) => p.id === id);
+    if (saved) {
+      assertSameForm(saved, fields);
+      assertSameForm(periodsOf(state.periods, saved.id)[0] ?? {}, period);
+      return { changes: nothing() };
+    }
     if (period.end < period.start) throw new Refused("endBeforeStart");
     const changes = nothing();
-    const project: Project = { id: env.newId(), ...fields, archived: false };
+    const project: Project = { id: id ?? env.newId(), ...fields, archived: false };
     const first: Period = {
       id: env.newId(),
       projectId: project.id,
@@ -488,7 +519,7 @@ const HANDLERS: Handlers = {
     return { changes: { ...nothing(), timer } };
   },
 
-  "timer.stop"(state, { type: _type, startedAt, was, ...change }, env) {
+  "timer.stop"(state, { type: _type, startedAt, pressedAt, was, ...change }, env) {
     // Stopped already, here or on another device: the end stays the same.
     if (!state.timer || Date.parse(state.timer.startedAt) !== Date.parse(startedAt)) {
       // Unless this screen had something not saved yet: then it has to know.
@@ -496,10 +527,11 @@ const HANDLERS: Handlers = {
       if (unsaved) throw new Refused(state.timer ? "timerChanged" : "noTimer");
       return { changes: nothing() };
     }
-    const timer = changedTimer(state, state.timer, change, was, env);
+    const pressed = stopTime(pressedAt, env.now);
+    const timer = changedTimer(state, state.timer, change, was, { ...env, now: pressed });
     const project = find(state.projects, timer.projectId);
     // At least one second, even if the server's clock was set back.
-    const end = Math.max(Date.parse(env.now), Date.parse(timer.startedAt) + 1000);
+    const end = Math.max(Date.parse(pressed), Date.parse(timer.startedAt) + 1000);
     const parts = splitByDay(timer.startedAt, new Date(end).toISOString(), timer.timeZone);
     const { all, created } = periodsUntil(state, project, parts.at(-1)!.day, env);
     const changes: Changes = { ...nothing(), timer: null };
@@ -524,7 +556,13 @@ const HANDLERS: Handlers = {
     return { changes: same ? { ...nothing(), timer: null } : nothing() };
   },
 
-  "entry.create"(state, { type: _type, start, end, seenRate, ...fields }, env) {
+  "entry.create"(state, { type: _type, id, start, end, seenRate, ...fields }, env) {
+    const saved = state.entries.find((e) => e.id === id);
+    if (saved) {
+      const times = instants({ day: fields.day, start, end }, saved.timeZone, saved);
+      assertSameForm(saved, { ...fields, ...times });
+      return { changes: nothing() };
+    }
     const project = openProject(state, fields.projectId);
     if (fields.day > today(env.now, state.timeZone)) throw new Refused("futureDay");
     const when = instants({ day: fields.day, start, end }, state.timeZone);
@@ -535,7 +573,7 @@ const HANDLERS: Handlers = {
     changes.periods.put = created;
     changes.entries.put = [
       {
-        id: env.newId(),
+        id: id ?? env.newId(),
         ...fields,
         ...when,
         timeZone: state.timeZone,

@@ -1,4 +1,4 @@
-# JORNAL: open-time-logger
+# JORNAL: open-timelogger
 
 Diário das alterações deste projeto, escrito pelo agente no fim de cada tarefa. Regras completas no `CLAUDE.md` global do João, secção «Diário do projeto».
 
@@ -12,3 +12,11 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **Revisões:** revisor, segurança e RGPD. O que apontaram antes da publicação foi corrigido, com testes.
 - **Um teste mudou:** o percurso da faturação procurava o registo pela descrição no início do botão. O nome do projeto passou para primeiro, como nas imagens aprovadas, e o teste passou a procurar a descrição em qualquer parte. As contas que verifica são as mesmas.
 - **Pendente:** instalar no Railway, validar à mão as seis contas de `core/reference.test.ts` e decidir os prazos do aviso de privacidade.
+
+### 2026-12-28 · 🔴 Risco · Horas certas com a internet lenta e nome novo
+
+- **O que mudou:** um registo acaba quando se carrega em «Parar», mesmo que o pedido demore a chegar. Se a resposta do servidor se perder, o ecrã mostra o que ficou gravado, e repetir um «Guardar» não cria outro registo. O projeto passou a chamar-se Open Timelogger (`open-timelogger`), por escolha do João.
+- **PR:** https://github.com/jpp910/open-time-logger/pull/7, juntado em 2026-12-28. O repositório muda de nome na mesma altura.
+- **Testes:** 210 passaram e 0 falharam. No telemóvel, os avisos tapavam o botão de exportar e não desapareciam com o dedo em cima: agora os cliques passam através deles e saem sempre ao fim de uns segundos. O limite de tempo do percurso mais longo, que eu tinha subido por causa disto, voltou aos 90 segundos.
+- **Mudança de plano:** a app do João vai correr no PC dele, e não no Railway. Fica sem efeito o «instalar no Railway» da entrada anterior.
+- **Pendente:** versão para o PC, validar à mão as seis contas e decidir os prazos do aviso de privacidade.

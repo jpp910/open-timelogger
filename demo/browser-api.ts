@@ -9,7 +9,7 @@ import type { Command } from "@/core/commands";
 
 // The demo's "server": the same rules (core/), with everything in this browser's storage.
 
-const KEY = "time-logger-demo";
+const KEY = "timelogger-demo";
 
 /** `changed`: the visitor did something. Until then, the samples follow the calendar. */
 type Saved = { version: 1; day: string; changed: boolean; state: State };
@@ -71,7 +71,11 @@ export function browserApi({ storage, timeZone, language, now = () => new Date()
         state: apply(saved.state, result.changes),
       });
     }
-    return { ok: true as const, ...(result.effect && { effect: result.effect }) };
+    return {
+      ok: true as const,
+      ...(result.effect && { effect: result.effect }),
+      ...(isEmpty(result.changes) && { unchanged: true as const }),
+    };
   };
 
   const answer = (query: Query): Answers[Query["type"]] => {

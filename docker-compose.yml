@@ -1,9 +1,9 @@
 # Local PostgreSQL for development, on port 5434 so it does not clash with others.
-name: open-time-logger
+name: open-timelogger
 services:
   db:
     image: postgres:18-alpine
-    container_name: open-time-logger-db
+    container_name: open-timelogger-db
     environment:
       POSTGRES_USER: timelogger
       POSTGRES_PASSWORD: timelogger
@@ -11,7 +11,7 @@ services:
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
-      - time-logger-db-18:/var/lib/postgresql
+      - timelogger-db-18:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U timelogger -d timelogger"]
       interval: 2s
@@ -19,4 +19,4 @@ services:
       retries: 30
 
 volumes:
-  time-logger-db-18:
+  timelogger-db-18:

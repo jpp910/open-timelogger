@@ -19,7 +19,7 @@ import { browserApi } from "./browser-api";
 import { getLanguage, useLanguage } from "./language";
 import { go, useRoute } from "./route";
 
-const CODE = "https://github.com/jpp910/open-time-logger";
+const CODE = "https://github.com/jpp910/open-timelogger";
 
 // The page's policy does not allow code made on the fly.
 z.config({ jitless: true });

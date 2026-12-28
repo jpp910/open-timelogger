@@ -1,6 +1,6 @@
 # Backup tests (pnpm test:backups): Postgres 18, a bucket standing in for a real one and the job's
 # real image. Fictitious data only; nothing is kept.
-name: open-time-logger-backups
+name: open-timelogger-backups
 services:
   db:
     # With its own certificate, as many hosted databases have.

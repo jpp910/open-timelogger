@@ -447,3 +447,150 @@ test("parar logo a seguir a uma mudança grava o que está no ecrã, também com
   await openTab(page, "Horas");
   await check("Pela barra", "Destino", false);
 });
+
+test("com o pedido de parar preso 8 segundos, contam só os segundos até ao clique", async ({
+  page,
+}, info) => {
+  test.setTimeout(90_000);
+  await signIn(page, emailOf("journey", info.project.name));
+  await openTab(page, "Projetos");
+  const dates = { start: daysAgo(10), end: daysAgo(-10) };
+  await createProject(page, { code: "F-1", name: "Fim", price: "40", ...dates });
+  await openTab(page, "Horas");
+  await page.getByLabel("O que está a fazer?").fill("Preso");
+  await chooseProject(page.getByRole("main"), "Fim");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.route("**/api/command", async (route) => {
+    await new Promise((done) => setTimeout(done, 8_000));
+    await route.continue().catch(() => undefined);
+  });
+  const clicked = Date.now();
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByRole("button", { name: /Preso/ })).toBeVisible({ timeout: 20_000 });
+  const range = { from: daysAgo(1), to: daysAgo(-1) };
+  const response = await page.request.get(
+    `/api/data?type=entries&from=${range.from}&to=${range.to}`,
+  );
+  const entries = (await response.json()) as { description: string; endedAt: string }[];
+  const { endedAt } = entries.find((e) => e.description === "Preso")!;
+  expect(Math.abs(Date.parse(endedAt) - clicked)).toBeLessThan(3_000);
+});
+
+test("se a resposta se perder, o ecrã mostra o que ficou gravado e repetir não duplica horas", async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000);
+  await signIn(page, emailOf("journey", info.project.name));
+  await openTab(page, "Projetos");
+  const dates = { start: daysAgo(10), end: daysAgo(-10) };
+  await createProject(page, { code: "R-1", name: "Resposta", price: "40", ...dates });
+  await openTab(page, "Horas");
+  const main = page.getByRole("main");
+  /** The server saves; the answer never arrives (`hang`) or the connection drops. */
+  const lose = (hang = false) =>
+    page.route("**/api/command", async (route) => {
+      await route.fetch();
+      if (!hang) await route.abort();
+    });
+  const entries = async (text: string) => {
+    const query = `type=entries&from=${daysAgo(2)}&to=${daysAgo(-1)}`;
+    const all = (await (await page.request.get(`/api/data?${query}`)).json()) as {
+      description: string;
+    }[];
+    return all.filter((e) => e.description === text).length;
+  };
+
+  // Stop: the timer leaves the screen by itself, instead of counting hours that nobody keeps.
+  await page.getByLabel("O que está a fazer?").fill("Sem resposta");
+  await chooseProject(main, "Resposta");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await lose(true);
+  await page.getByRole("button", { name: "Parar" }).click();
+  // The screen gives up after 20 seconds.
+  await expect(page.getByRole("timer")).toBeHidden({ timeout: 30_000 });
+  await toast(page, "Não foi possível confirmar");
+  await expect(main.getByRole("button", { name: /Sem resposta/ })).toBeVisible();
+  await page.unroute("**/api/command");
+  expect(await entries("Sem resposta")).toBe(1);
+
+  // A form sent twice.
+  await page.getByRole("button", { name: "Adicionar horas" }).click();
+  const form = dialog(page);
+  await chooseProject(form, "Resposta");
+  await form.getByLabel("Descrição").fill("Repetido");
+  await form.getByLabel("Dia").fill(daysAgo(1));
+  await form.getByLabel("Início").fill("09:00");
+  await form.getByLabel("Fim").fill("10:00");
+  await lose();
+  await form.getByRole("button", { name: "Guardar" }).click();
+  await expect(form).toContainText("Não foi possível confirmar");
+  await page.unroute("**/api/command");
+  expect(await entries("Repetido")).toBe(1);
+  await form.getByRole("button", { name: "Guardar" }).click();
+  await expect(form).toBeHidden();
+  expect(await entries("Repetido")).toBe(1);
+
+  // Without saying how the row was, the server changes nothing.
+  const response = await page.request.post("/api/command", {
+    data: { command: { type: "entry.delete", id: "x" } },
+    headers: { Origin: "http://localhost:3400" },
+  });
+  expect(response.status()).toBe(400);
+});
+
+test("uma resposta antiga que chega tarde não tira o cronómetro do ecrã", async ({
+  page,
+}, info) => {
+  await signIn(page, emailOf("journey", info.project.name));
+  await openTab(page, "Projetos");
+  const dates = { start: daysAgo(10), end: daysAgo(-10) };
+  await createProject(page, { code: "V-1", name: "Tardia", price: "40", ...dates });
+  // What the page asks for when it opens is answered now and arrives 4 seconds later.
+  let first = true;
+  let arrived = false;
+  await page.route("**/api/data?type=base", async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    const response = await route.fetch();
+    await new Promise((done) => setTimeout(done, 4_000));
+    await route.fulfill({ response });
+    arrived = true;
+  });
+  await page.goto("/pt/horas");
+  await page.getByLabel("O que está a fazer?").fill("Fica");
+  await chooseProject(page.getByRole("main"), "Tardia");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  expect(arrived).toBe(false);
+  await expect.poll(() => arrived, { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByRole("timer")).toBeHidden();
+});
+
+test("parar um cronómetro já parado noutro sítio avisa, em vez de dizer que guardou", async ({
+  page,
+}, info) => {
+  await signIn(page, emailOf("journey", info.project.name));
+  await openTab(page, "Projetos");
+  const dates = { start: daysAgo(10), end: daysAgo(-10) };
+  await createProject(page, { code: "J-1", name: "Parado", price: "40", ...dates });
+  await openTab(page, "Horas");
+  await page.getByLabel("O que está a fazer?").fill("Dois sítios");
+  await chooseProject(page.getByRole("main"), "Parado");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  const base = await (await page.request.get("/api/data?type=base")).json();
+  const { startedAt } = base.timer as { startedAt: string };
+  const elsewhere = await page.request.post("/api/command", {
+    data: { command: { type: "timer.stop", startedAt, was: { startedAt } } },
+    headers: { Origin: "http://localhost:3400" },
+  });
+  expect(await elsewhere.json()).toEqual({ ok: true });
+  await page.getByRole("button", { name: "Parar" }).click();
+  await toast(page, "já tinha sido parado");
+  await expect(page.getByRole("timer")).toBeHidden();
+});

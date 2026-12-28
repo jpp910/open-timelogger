@@ -16,6 +16,8 @@
 - **Hours outside any period** count in the project and in the day, week and month, but in no invoice. A new one gets the price of the closest period before it or, without one, of the first.
 - **Stretching a period over the next or the previous one** shortens that one, after showing what changes. A period is never swallowed whole, and an invoiced one is never touched.
 - **Stopping the timer saves what is on screen.** The description, the project and "billable" go in the same request as the stop. If any of them cannot be saved, the timer keeps running and the screen says why.
+- **The timer ends when Stop is pressed**, not when the request reaches the server. The server accepts at most 2 minutes of delay, and never a time in the future.
+- **When an answer is lost, the screen shows what was saved.** If the server does not answer in 20 seconds, the screen says it could not confirm and shows what is saved. Sending the same form again does not create a second entry or project; with other values, the screen says they were not saved. Stopping a timer that had been stopped before says so.
 - **What you confirm is what is saved.** If another tab or device changed the project, the period, its hours, the entry, its price or the timer meanwhile, nothing is saved and the screen says so. The same when deleting, and when marking a period as invoiced. The invoice file always has the current hours; if the screen was behind, it says so.
 - **An invoiced period is closed:** nothing in it is created, changed, moved or deleted until it is reopened. A period can only be invoiced after it ends.
 - **The next period** can be created by itself: it starts the day after, lasts a month and has the same price. Archived projects do not create any.

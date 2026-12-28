@@ -92,3 +92,21 @@ test("todos os ecrãs: acessíveis e sem nada fora da largura", async ({ page })
   await page.getByRole("button", { name: /Ponte pedonal/ }).click();
   await checkScreen(page, "projeto");
 });
+
+test("um aviso não tapa os botões e desaparece mesmo com o ponteiro em cima", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Repor os exemplos" }).click();
+  const notice = page.locator("[data-kind=done]");
+  await expect(notice).toBeVisible();
+  // Until it stops moving.
+  await page.waitForTimeout(600);
+  const box = (await notice.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  const under = await page.evaluate(
+    ([x, y]) => !document.elementFromPoint(x!, y!)?.closest("[data-sonner-toast]"),
+    [x, y],
+  );
+  expect(under).toBe(true);
+  await expect(notice).toBeHidden({ timeout: 8_000 });
+});

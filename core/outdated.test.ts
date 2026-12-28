@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Command } from "./commands";
-import { commandSchema } from "./commands";
+import { commandSchema, requestSchema } from "./commands";
 import type { State } from "./types";
 import { entry, period, project, world } from "./test-helpers";
 
@@ -177,6 +177,18 @@ describe("um ecrã antigo não grava por cima do que mudou entretanto", () => {
     // Stopped elsewhere, with a change here still to be saved: the person has to know.
     expect(start({ timer: null }).refuses({ ...stop, description: "Meu" })).toBe("noTimer");
     expect(start({ timer: null }).refuses(stop)).toBe("accepted");
+  });
+
+  it("o servidor não aceita uma mudança que não diga o que o ecrã mostrava", () => {
+    for (const { sent } of Object.values(CASES)) {
+      if (!("was" in sent)) continue;
+      expect(requestSchema.safeParse(sent).success).toBe(true);
+      expect(requestSchema.safeParse({ ...sent, was: undefined }).success).toBe(false);
+      expect(requestSchema.safeParse({ ...sent, was: {} }).success).toBe(false);
+    }
+    const { startedAt } = timer;
+    expect(requestSchema.safeParse({ type: "timer.stop", startedAt }).success).toBe(false);
+    expect(requestSchema.safeParse({ type: "timer.discard", startedAt }).success).toBe(true);
   });
 
   it("no cronómetro, só se grava o campo que mudou", () => {
