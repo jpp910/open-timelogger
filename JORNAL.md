@@ -33,6 +33,6 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 ### 2026-12-28 · 🟡 Normal · Pedidos grandes demais na versão para o PC
 
 - **O que mudou:** um pedido com mais de 1 MB era recusado, mas podia deixar o seguinte à espera na mesma ligação. A app nunca faz pedidos desse tamanho e as horas não corriam risco. Apanhou-o um teste no GitHub, depois de juntar o PR 8.
-- **PR:** https://github.com/jpp910/open-timelogger/pull/9, à espera do "podes juntar".
+- **PR:** https://github.com/jpp910/open-timelogger/pull/9, juntado em 2026-12-28.
 - **Testes:** 266 passaram e 0 falharam, com um teste novo que falha sem a correção.
 - **Também feito:** o repositório mudou de nome para `open-timelogger`, a demo está no endereço novo e a app foi instalada no PC, ainda sem as horas reais.
