@@ -42,7 +42,8 @@ export type Answers = {
 };
 
 export type CommandResult =
-  | { ok: true; effect?: PeriodEffect }
+  /** `unchanged`: it was done already, so nothing was saved now. */
+  | { ok: true; effect?: PeriodEffect; unchanged?: true }
   | {
       ok: false;
       error: EngineError | "invalidInput" | "signedOut" | "offline";

@@ -8,7 +8,9 @@ test("sem entrar, nenhum ecrã nem pedido mostra horas", async ({ page, request 
     await page.goto(`/pt/${path}`);
     await expect(page).toHaveURL(/\/pt\/entrar$/);
   }
-  expect((await request.get("/api/data?type=base")).status()).toBe(401);
+  const base = await request.get("/api/data?type=base");
+  expect(base.status()).toBe(401);
+  expect(base.headers()["x-robots-tag"]).toBe("noindex, nofollow");
   const command = { command: { type: "periods.ensure" } };
   const sameSite = { headers: { Origin: "http://localhost:3400" } };
   const post = (options: object) => request.post("/api/command", { data: command, ...options });

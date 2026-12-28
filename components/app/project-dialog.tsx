@@ -32,6 +32,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
   const [billable, setBillable] = useState(project?.billable ?? true);
   const [autoPeriods, setAutoPeriods] = useState(project?.autoPeriods ?? true);
   const [notes, setNotes] = useState(project?.notes ?? "");
+  const [newId] = useState(() => crypto.randomUUID());
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const first = usePeriodForm(
@@ -54,7 +55,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
     const result = await app.run(
       was
         ? { type: "project.update", id: was.id, ...fields, was }
-        : { type: "project.create", ...fields, period: period! },
+        : { type: "project.create", id: newId, ...fields, period: period! },
     );
     if (!result.ok) return setError(errorText(result));
     notify("done", project ? t("saved") : t("created"));

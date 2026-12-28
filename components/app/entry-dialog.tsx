@@ -39,6 +39,7 @@ export function EntryDialog({
   const [billable, setBillable] = useState(
     entry?.billable ?? app.project(projectId)?.billable ?? true,
   );
+  const [newId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -61,7 +62,7 @@ export function EntryDialog({
     const result = await app.run(
       entry
         ? { type: "entry.update", id: entry.id, ...fields, was: entry }
-        : { type: "entry.create", ...fields },
+        : { type: "entry.create", id: newId, ...fields },
     );
     if (!result.ok) return setError(errorText(result));
     notify("done", t("saved"));

@@ -71,7 +71,11 @@ export function browserApi({ storage, timeZone, language, now = () => new Date()
         state: apply(saved.state, result.changes),
       });
     }
-    return { ok: true as const, ...(result.effect && { effect: result.effect }) };
+    return {
+      ok: true as const,
+      ...(result.effect && { effect: result.effect }),
+      ...(isEmpty(result.changes) && { unchanged: true as const }),
+    };
   };
 
   const answer = (query: Query): Answers[Query["type"]] => {

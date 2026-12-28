@@ -282,3 +282,51 @@ describe("a hora de fim é a do clique em Parar", () => {
     expect(stopped(start, "2026-12-10T07:00:00.000Z", now)[0]![2]).toBe("2026-12-10T09:59:31.000Z");
   });
 });
+
+describe("repetir um pedido cuja resposta se perdeu", () => {
+  const id = "6f1c3c1e-0a8e-4c58-9d5e-2f2a4d1b7c11";
+
+  it("guardar as mesmas horas outra vez não cria outro registo", () => {
+    const w = setup();
+    const create: Command = {
+      type: "entry.create",
+      id,
+      projectId: "p1",
+      day: "2026-12-18",
+      start: "09:00",
+      end: "10:30",
+      description: "Visita",
+      billable: true,
+    };
+    w.do(create);
+    w.do(create);
+    expect(w.state.entries.map((e) => e.id)).toEqual([id]);
+    expect(totals(w.state.entries).minutes).toBe(90);
+    // With other hours it is not the same: the person has to know that these were not saved.
+    expect(w.refuses({ ...create, end: "11:00" })).toBe("alreadySaved");
+    expect(w.refuses({ ...create, description: "Outra" })).toBe("alreadySaved");
+    expect(totals(w.state.entries).minutes).toBe(90);
+  });
+
+  it("criar o mesmo projeto outra vez não cria outro", () => {
+    const w = world();
+    const create: Command = {
+      type: "project.create",
+      id,
+      code: "A",
+      name: "Ponte",
+      color: "navy",
+      billable: true,
+      notes: "",
+      autoPeriods: true,
+      period: { start: "2026-11-21", end: "2026-12-20", rateCents: 4500, plannedMinutes: null },
+    };
+    w.do(create);
+    w.do(create);
+    expect(w.state.projects).toHaveLength(1);
+    expect(w.state.periods).toHaveLength(2);
+    expect(w.refuses({ ...create, period: { ...create.period, rateCents: 5000 } })).toBe(
+      "alreadySaved",
+    );
+  });
+});

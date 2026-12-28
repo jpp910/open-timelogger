@@ -155,6 +155,7 @@ export function RunningTimerProvider({ children }: { children: React.ReactNode }
           const result = await act(
             { type: "timer.stop", startedAt, pressedAt, ...values, was },
             text,
+            t("stoppedBefore"),
           );
           return result.ok || failed(startedAt, result.error);
         });

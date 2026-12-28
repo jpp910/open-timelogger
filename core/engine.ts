@@ -23,6 +23,7 @@ export type EngineError =
   | "periodNotOver"
   | "periodHasTimer"
   | "onlyPeriod"
+  | "alreadySaved"
   | "formOutdated"
   | "valuesChanged"
   | "priceChanged"
@@ -101,6 +102,8 @@ export function entriesNeeded(
     case "entry.update":
     case "entry.delete":
       return { id: command.id };
+    case "entry.create":
+      return command.id ? { id: command.id } : {};
     default:
       return {};
   }
@@ -138,6 +141,17 @@ function assertAsSeen(row: object, was: Record<string, unknown> | undefined) {
   const now = new Map<string, unknown>(Object.entries(row));
   if (was && Object.entries(was).some(([key, value]) => now.get(key) !== value)) {
     throw new Refused("formOutdated");
+  }
+}
+
+/**
+ * The row this form creates is there already: its first answer was lost. Sent again as it was,
+ * there is nothing to do; with something changed, the person has to know that it was not saved.
+ */
+function assertSameForm(row: object, form: object) {
+  const saved = new Map<string, unknown>(Object.entries(row));
+  if (Object.entries(form).some(([key, value]) => saved.get(key) !== value)) {
+    throw new Refused("alreadySaved");
   }
 }
 
@@ -338,10 +352,16 @@ function shorten(other: Period, range: { start: string; end: string }): Period {
 }
 
 const HANDLERS: Handlers = {
-  "project.create"(state, { type: _type, period, ...fields }, env) {
+  "project.create"(state, { type: _type, id, period, ...fields }, env) {
+    const saved = state.projects.find((p) => p.id === id);
+    if (saved) {
+      assertSameForm(saved, fields);
+      assertSameForm(periodsOf(state.periods, saved.id)[0] ?? {}, period);
+      return { changes: nothing() };
+    }
     if (period.end < period.start) throw new Refused("endBeforeStart");
     const changes = nothing();
-    const project: Project = { id: env.newId(), ...fields, archived: false };
+    const project: Project = { id: id ?? env.newId(), ...fields, archived: false };
     const first: Period = {
       id: env.newId(),
       projectId: project.id,
@@ -536,7 +556,13 @@ const HANDLERS: Handlers = {
     return { changes: same ? { ...nothing(), timer: null } : nothing() };
   },
 
-  "entry.create"(state, { type: _type, start, end, seenRate, ...fields }, env) {
+  "entry.create"(state, { type: _type, id, start, end, seenRate, ...fields }, env) {
+    const saved = state.entries.find((e) => e.id === id);
+    if (saved) {
+      const times = instants({ day: fields.day, start, end }, saved.timeZone, saved);
+      assertSameForm(saved, { ...fields, ...times });
+      return { changes: nothing() };
+    }
     const project = openProject(state, fields.projectId);
     if (fields.day > today(env.now, state.timeZone)) throw new Refused("futureDay");
     const when = instants({ day: fields.day, start, end }, state.timeZone);
@@ -547,7 +573,7 @@ const HANDLERS: Handlers = {
     changes.periods.put = created;
     changes.entries.put = [
       {
-        id: env.newId(),
+        id: id ?? env.newId(),
         ...fields,
         ...when,
         timeZone: state.timeZone,
