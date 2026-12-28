@@ -42,5 +42,5 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **O que mudou:** a app deitava fora os segundos de cada registo, e os totais ficavam um pouco abaixo de uma fatura que os conte. Agora soma os segundos do período, passa a horas com duas casas decimais e só depois multiplica pelo preço. Os registos não mudam. Esta regra substitui a de arredondar cada registo.
 - **A saber:** somar os registos ou as linhas do CSV um a um pode dar uma pequena diferença do total, e a app diz isso. Os períodos já faturados mostram valores pela regra nova. Um registo sem segundos também pode mudar: 1h20 conta como 1,33 h.
 - **Atualização no PC:** a versão instalada só aceita outra que encontre os mesmos números, por isso essa verificação ficou com a conta antiga. A partir daqui, compara também os registos um a um.
-- **PR:** https://github.com/jpp910/open-timelogger/pull/10, à espera do "podes juntar".
+- **PR:** https://github.com/jpp910/open-timelogger/pull/10, juntado em 2026-12-28.
 - **Testes:** os valores das contas mudaram pela regra nova e foram calculados à parte do código. As seis contas de referência continuam à espera que o João as valide à mão.
