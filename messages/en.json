@@ -59,7 +59,7 @@
     "invalidInput": "Check the fields you filled in.",
     "signedOut": "Your session has ended. Sign in again.",
     "offline": "Could not confirm. Check whether the change was made before trying again.",
-    "alreadySaved": "This was already saved, with the earlier values. Close this and open it from the list to change it.",
+    "alreadySaved": "This was already saved, with other values. Close this and open it from the list to change it.",
     "formOutdated": "This was changed meanwhile, in another tab or device. Close it and open it again to see the current values.",
     "valuesChanged": "The hours of this period changed meanwhile, in another tab or device. See the new total and try again.",
     "priceChanged": "The price on that day changed meanwhile. See the new price and save again.",

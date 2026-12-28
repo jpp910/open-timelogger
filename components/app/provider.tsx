@@ -64,16 +64,25 @@ export function AppProvider({
   const [version, setVersion] = useState(0);
   // Difference between the server's clock and this device's.
   const offset = useRef<number | null>(null);
+  // The page's own clock is only a first guess: it is already late by the time it gets here.
+  const measured = useRef(false);
+  const requests = useRef({ sent: 0, shown: 0 });
   const now = useCallback(() => Date.now() + (offset.current ?? 0), []);
   const [day, setDay] = useState(() => today(initial.now, initial.timeZone));
   const errorText = useErrorText();
 
   const refresh = useCallback(async () => {
+    const mine = ++requests.current.sent;
     try {
       const asked = Date.now();
       const next = await api.query({ type: "base" });
+      // A slow answer never takes the place of a newer one.
+      if (mine < requests.current.shown) return;
+      requests.current.shown = mine;
+      const known = measured.current ? offset.current : null;
       const server = Date.parse(next.now);
-      offset.current = clockOffset(offset.current, { asked, answered: Date.now(), server });
+      offset.current = clockOffset(known, { asked, answered: Date.now(), server });
+      measured.current = true;
       newest.current = next;
       setBase(next);
       setDay(today(next.now, next.timeZone));

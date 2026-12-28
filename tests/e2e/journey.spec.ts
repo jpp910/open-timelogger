@@ -528,6 +528,7 @@ test("se a resposta se perder, o ecrã mostra o que ficou gravado e repetir não
   await form.getByRole("button", { name: "Guardar" }).click();
   await expect(form).toContainText("Não foi possível confirmar");
   await page.unroute("**/api/command");
+  expect(await entries("Repetido")).toBe(1);
   await form.getByRole("button", { name: "Guardar" }).click();
   await expect(form).toBeHidden();
   expect(await entries("Repetido")).toBe(1);
@@ -538,6 +539,37 @@ test("se a resposta se perder, o ecrã mostra o que ficou gravado e repetir não
     headers: { Origin: "http://localhost:3400" },
   });
   expect(response.status()).toBe(400);
+});
+
+test("uma resposta antiga que chega tarde não tira o cronómetro do ecrã", async ({
+  page,
+}, info) => {
+  await signIn(page, emailOf("journey", info.project.name));
+  await openTab(page, "Projetos");
+  const dates = { start: daysAgo(10), end: daysAgo(-10) };
+  await createProject(page, { code: "V-1", name: "Tardia", price: "40", ...dates });
+  // What the page asks for when it opens is answered now and arrives 4 seconds later.
+  let first = true;
+  let arrived = false;
+  await page.route("**/api/data?type=base", async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    const response = await route.fetch();
+    await new Promise((done) => setTimeout(done, 4_000));
+    await route.fulfill({ response });
+    arrived = true;
+  });
+  await page.goto("/pt/horas");
+  await page.getByLabel("O que está a fazer?").fill("Fica");
+  await chooseProject(page.getByRole("main"), "Tardia");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  expect(arrived).toBe(false);
+  await expect.poll(() => arrived, { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByRole("timer")).toBeHidden();
 });
 
 test("parar um cronómetro já parado noutro sítio avisa, em vez de dizer que guardou", async ({
