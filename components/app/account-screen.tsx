@@ -185,7 +185,7 @@ function WithPassword({ kind, onClose }: { kind: "export" | "delete"; onClose: (
         }
         const result = await exportAccountAction(password);
         if (!result.ok) return setError(errorText(result.error));
-        saveFile(`time-logger_${app.day}.json`, result.text, "application/json");
+        saveFile(`timelogger_${app.day}.json`, result.text, "application/json");
         notify("done", t("exported"));
         onClose();
       }}

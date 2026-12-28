@@ -1,6 +1,6 @@
 {
   "App": {
-    "name": "time logger",
+    "name": "timelogger",
     "description": "Registo de horas por projeto, com períodos de faturação flexíveis."
   },
   "GlobalError": {
@@ -308,7 +308,7 @@
   },
   "Privacy": {
     "title": "Privacidade",
-    "intro": "O que o time logger guarda sobre si, para quê e durante quanto tempo.",
+    "intro": "O que o timelogger guarda sobre si, para quê e durante quanto tempo.",
     "whatTitle": "O que é guardado",
     "what": "O seu nome, email, idioma e fuso horário; os projetos, notas, períodos, preços, horas e descrições que escreve; e um registo de atividade (entradas na conta, com e sem sucesso, exportações e mudanças de acesso), sem as suas horas nem descrições. Guarda também o endereço IP e o tipo de browser de cada sessão, até a fechar ou passarem 7 dias sem uso. Os nomes de projetos e as notas podem identificar os seus clientes: escreva só o que precisa. Quem visita os ecrãs de entrada, mesmo sem conta, deixa também o endereço IP, para limitar as tentativas.",
     "whyTitle": "Para quê",
@@ -420,21 +420,21 @@
   },
   "Emails": {
     "code": {
-      "subject": "{code} é o seu código do time logger",
+      "subject": "{code} é o seu código do timelogger",
       "title": "Código de verificação",
-      "text": "Use este código para entrar no time logger. É válido durante 10 minutos.",
+      "text": "Use este código para entrar no timelogger. É válido durante 10 minutos.",
       "note": "Se não tentou entrar, alguém pode saber a sua password: mude-a."
     },
     "reset": {
-      "subject": "Definir uma password nova no time logger",
+      "subject": "Definir uma password nova no timelogger",
       "title": "Definir uma password nova",
       "text": "Recebemos um pedido para definir uma password nova na sua conta.",
       "button": "Definir password nova",
       "note": "O link é válido durante 1 hora e só funciona uma vez. Se não fez este pedido, ignore este email: a sua password não muda."
     },
     "invite": {
-      "subject": "Convite para o time logger",
-      "title": "Tem um convite para o time logger",
+      "subject": "Convite para o timelogger",
+      "title": "Tem um convite para o timelogger",
       "text": "Abra o link para criar a sua conta e começar a registar horas.",
       "button": "Criar conta",
       "note": "O link é válido durante {days} dias e só funciona uma vez. Se não esperava este convite, ignore este email."

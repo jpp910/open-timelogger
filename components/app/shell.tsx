@@ -36,7 +36,7 @@ export function Shell({ menu, children }: { menu?: React.ReactNode; children: Re
         <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-2 px-3 md:gap-4 md:px-8">
           <Link
             href="/hours"
-            aria-label="time logger"
+            aria-label="timelogger"
             className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <AppLogo className="max-sm:[&>span]:hidden" />
@@ -110,7 +110,7 @@ function TitleClock() {
   const text = seconds === null ? null : clock(seconds).slice(0, 5);
   useEffect(() => {
     if (!tab) return;
-    document.title = `${text ? `${text} · ` : ""}${t(tab.key)} · time logger`;
+    document.title = `${text ? `${text} · ` : ""}${t(tab.key)} · timelogger`;
   }, [text, tab, t]);
   return null;
 }

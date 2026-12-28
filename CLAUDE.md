@@ -1,4 +1,4 @@
-# Open Time Logger
+# Open Timelogger
 
 A web app to log hours by project, with adjustable billing periods and what each one is worth. The owner is João, who does not write code. Talk to him in European Portuguese. Code, comments, commits, pull requests and documents are in English; `JORNAL.md` is in Portuguese; the interface is in Portuguese and English.
 

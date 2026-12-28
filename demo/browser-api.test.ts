@@ -47,9 +47,9 @@ describe("demo no browser", () => {
     await demo.api.run(start(demo.base().projects[0]!.id));
     expect(demo.base().timer).not.toBeNull();
     const broken = memory();
-    broken.setItem("time-logger-demo", '{"version":1,"changed":true}');
+    broken.setItem("timelogger-demo", '{"version":1,"changed":true}');
     expect(open(broken).base().projects).toHaveLength(3);
-    broken.setItem("time-logger-demo", "{");
+    broken.setItem("timelogger-demo", "{");
     expect(open(broken).base().projects).toHaveLength(3);
   });
 

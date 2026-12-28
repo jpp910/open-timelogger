@@ -16,7 +16,7 @@ export async function sendAlert(
     body: JSON.stringify({
       from: EMAIL_FROM,
       to: BACKUP_ALERT_TO,
-      subject: `time logger, backups: ${subject}`,
+      subject: `timelogger, backups: ${subject}`,
       text,
     }),
   });

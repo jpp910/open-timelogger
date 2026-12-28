@@ -1,4 +1,4 @@
-# JORNAL: open-time-logger
+# JORNAL: open-timelogger
 
 Diário das alterações deste projeto, escrito pelo agente no fim de cada tarefa. Regras completas no `CLAUDE.md` global do João, secção «Diário do projeto».
 

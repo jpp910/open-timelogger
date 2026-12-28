@@ -17,7 +17,7 @@ import { command, countReal, describeDatabase, pgEnv, sha256, withDb } from "./t
 // deleted after the new one is in the bucket and checked.
 
 const HALF_HOUR = 30 * 60_000;
-const PROOF = "This key opens the time logger backups.\n";
+const PROOF = "This key opens the timelogger backups.\n";
 
 /**
  * The step where it failed: this is what goes in the notice email (the rest stays in the logs).

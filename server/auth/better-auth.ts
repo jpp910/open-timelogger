@@ -67,7 +67,7 @@ async function limitCode(ctx: HookCtx) {
 }
 
 export const auth = betterAuth({
-  appName: "time logger",
+  appName: "timelogger",
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -171,7 +171,7 @@ export const auth = betterAuth({
 
   plugins: [
     twoFactor({
-      issuer: "time logger",
+      issuer: "timelogger",
       totpOptions: { disable: true },
       otpOptions: {
         period: 10,

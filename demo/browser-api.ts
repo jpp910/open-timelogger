@@ -9,7 +9,7 @@ import type { Command } from "@/core/commands";
 
 // The demo's "server": the same rules (core/), with everything in this browser's storage.
 
-const KEY = "time-logger-demo";
+const KEY = "timelogger-demo";
 
 /** `changed`: the visitor did something. Until then, the samples follow the calendar. */
 type Saved = { version: 1; day: string; changed: boolean; state: State };

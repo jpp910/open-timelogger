@@ -5,7 +5,7 @@ import { join } from "node:path";
 export const PASSWORD = "only-for-development-1";
 
 /** Emails of the test app, apart from the development ones. */
-export const E2E_OUTBOX = join(tmpdir(), "time-logger-e2e-outbox.jsonl");
+export const E2E_OUTBOX = join(tmpdir(), "timelogger-e2e-outbox.jsonl");
 
 /** One account per file and per screen size: the tests run at the same time. */
 export const ACCOUNTS = ["auth", "journey", "screens", "account", "admin", "leaving"] as const;

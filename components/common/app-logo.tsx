@@ -30,7 +30,7 @@ export function AppLogo({
           size === "auth" ? "text-2xl" : "text-base",
         )}
       >
-        time logger
+        timelogger
       </span>
     </span>
   );

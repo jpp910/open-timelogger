@@ -8,7 +8,7 @@ const shared = {
   // The tests' emails go to their own outbox (never the development one).
   env: {
     TZ: "UTC",
-    EMAIL_OUTBOX_FILE: join(tmpdir(), "time-logger-vitest-outbox.jsonl"),
+    EMAIL_OUTBOX_FILE: join(tmpdir(), "timelogger-vitest-outbox.jsonl"),
   },
 };
 
