@@ -1,6 +1,6 @@
 # Image of the nightly job (backup and cleanup) and of the restore. Needs pg_dump of the server's version (18)
 # and age, which encrypts the backups.
-FROM node:22-alpine3.25
+FROM node:26-alpine3.25
 RUN apk add --no-cache postgresql18-client age && npm install -g pnpm@9.15.2
 WORKDIR /app
 COPY package.json pnpm-lock.yaml prisma.config.ts ./
