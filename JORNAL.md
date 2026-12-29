@@ -44,3 +44,10 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **Atualização no PC:** a versão instalada só aceita outra que encontre os mesmos números, por isso essa verificação ficou com a conta antiga. A partir daqui, compara também os registos um a um.
 - **PR:** https://github.com/jpp910/open-timelogger/pull/10, juntado em 2026-12-28.
 - **Testes:** os valores das contas mudaram pela regra nova e foram calculados à parte do código. As seis contas de referência continuam à espera que o João as valide à mão.
+
+### 2026-12-29 · 🟡 Normal · Nome novo da conta do GitHub
+
+- **O que mudou:** a conta passou a chamar-se `jpp-works`. Os links do README, da demo e do guia usam o nome novo, e também o endereço de onde uma instalação nova no PC recebe as atualizações. A demo antiga já não abre.
+- **A saber:** uma instalação que já exista guarda o endereço em dois sítios, `data/config.json` e o git da pasta `code`. É preciso mudar os dois.
+- **PR:** https://github.com/jpp-works/open-timelogger/pull/11, juntado em 2026-12-29.
+- **Testes:** no PC passaram lint, tipos e 211 testes. Os que precisam de base de dados correm no GitHub.

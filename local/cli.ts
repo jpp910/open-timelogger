@@ -194,7 +194,7 @@ async function main() {
       port: { type: "string", default: "4620" },
       language: { type: "string", default: "pt" },
       "time-zone": { type: "string", default: Intl.DateTimeFormat().resolvedOptions().timeZone },
-      source: { type: "string", default: "https://github.com/jpp910/open-timelogger.git" },
+      source: { type: "string", default: "https://github.com/jpp-works/open-timelogger.git" },
       branch: { type: "string", default: "main" },
       "no-shortcuts": { type: "boolean", default: false },
     },

@@ -13,7 +13,7 @@ The same app for one person on one Windows computer: no server, database, Docker
 It needs [Node.js](https://nodejs.org) 22.12 or newer, [pnpm](https://pnpm.io) 9 and Git.
 
 ```powershell
-git clone https://github.com/jpp910/open-timelogger.git
+git clone https://github.com/jpp-works/open-timelogger.git
 cd open-timelogger
 pnpm install   # asks for DATABASE_URL: any value will do, this edition does not use it
 pnpm local:build
