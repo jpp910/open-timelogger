@@ -2,13 +2,13 @@
 
 A small web app to log your hours by project and know what to invoice: a stopwatch, a price per hour for each billing period, and what each day, week, month and period is worth.
 
-**[Try the demo](https://jpp910.github.io/open-timelogger/)**: it opens without signing up, with made-up data. Everything stays in your browser.
+**[Try the demo](https://jpp-works.github.io/open-timelogger/)**: it opens without signing up, with made-up data. Everything stays in your browser.
 
 ![Costs of a month, with the hours of each day by project](docs/images/month-en.png)
 
-The interface comes in Portuguese and English, on phones and computers. It is one of a set of small tools with the same look, with [Open Transcriber](https://github.com/jpp910/open-transcriber).
+The interface comes in Portuguese and English, on phones and computers. It is one of a set of small tools with the same look, with [Open Transcriber](https://github.com/jpp-works/open-transcriber).
 
-> **How this project is kept.** I use it for my own work. Ideas and bugs are welcome in the [issues](https://github.com/jpp910/open-timelogger/issues), but there is no promise of replies, deadlines or security updates. Read [Before real use](#before-real-use).
+> **How this project is kept.** I use it for my own work. Ideas and bugs are welcome in the [issues](https://github.com/jpp-works/open-timelogger/issues), but there is no promise of replies, deadlines or security updates. Read [Before real use](#before-real-use).
 
 ## What it does
 
@@ -30,7 +30,7 @@ The [PC edition](docs/LOCAL.md) opens from a shortcut and keeps the hours in a f
 You need [Node.js 22](https://nodejs.org), [pnpm 9](https://pnpm.io/installation) and [Docker](https://www.docker.com/products/docker-desktop/), which runs the database.
 
 ```bash
-git clone https://github.com/jpp910/open-timelogger.git
+git clone https://github.com/jpp-works/open-timelogger.git
 cd open-timelogger
 cp .env.example .env
 pnpm install
