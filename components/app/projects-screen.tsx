@@ -305,7 +305,7 @@ function PeriodRow({
         <span className="flex min-w-0 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Num className="whitespace-normal">{format.range(period, day.slice(0, 4))}</Num>
-            {current && <Tag className="bg-blue-tint text-primary">{t("current")}</Tag>}
+            {current && <Tag className="bg-primary-tint text-primary">{t("current")}</Tag>}
             {period.invoiced && (
               <Tag className="bg-green-tint text-success-strong">{t("invoiced")}</Tag>
             )}

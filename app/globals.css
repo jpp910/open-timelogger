@@ -16,10 +16,10 @@
   --card-foreground: #14181F;
   --popover: #FFFFFF;
   --popover-foreground: #14181F;
-  --primary: #182C54;
+  --primary: #55307F;
   --primary-foreground: #FFFFFF;
   --secondary: #E9E9E4;
-  --secondary-foreground: #182C54;
+  --secondary-foreground: #55307F;
   --muted: #EFEFEB;
   --muted-foreground: #5C626E;
   --accent: #EFEFEB;
@@ -27,21 +27,21 @@
   --destructive: #B23A30;
   --border: #DCDCD6;
   --input: #8C919B;
-  --ring: #182C54;
+  --ring: #55307F;
 
   --success: #2E7A4E;
   --warning: #8F5C00;
-  --status-tint: #E4EAF7;
+  --status-tint: #EEE7F7;
   /* Zone backgrounds (screen labels) and the dark green that passes 4.5:1 over green-tint
      (#246240, 6.0:1). */
-  --blue-tint: #DCE4F5;
+  --primary-tint: #E8DEF4;
   --green-tint: #DDEFE3;
   --amber-tint: #F6E7C8;
   --success-strong: #246240;
   --shine: #F7F7F4;
   /* Shadows: cards (almost only below), primary button and floating elements. */
-  --shadow-card: 0 24px 48px -34px rgb(24 44 84 / 0.45);
-  --shadow-button: 0 12px 24px -12px rgb(24 44 84 / 0.6);
+  --shadow-card: 0 24px 48px -34px rgb(85 48 127 / 0.45);
+  --shadow-button: 0 12px 24px -12px rgb(85 48 127 / 0.6);
   --shadow-float: 0 18px 40px -14px rgb(20 24 31 / 0.3);
   --overlay: rgb(15 20 32 / 0.4);
 
@@ -101,7 +101,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-status-tint: var(--status-tint);
-  --color-blue-tint: var(--blue-tint);
+  --color-primary-tint: var(--primary-tint);
   --color-green-tint: var(--green-tint);
   --color-amber-tint: var(--amber-tint);
   --color-success-strong: var(--success-strong);
