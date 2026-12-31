@@ -442,8 +442,9 @@
     }
   },
   "Demo": {
-    "banner": "Demo with made-up data. Whatever you do here stays in this browser.",
-    "reset": "Restore the samples",
+    "tag": "Demo",
+    "banner": "Sample data, only in this browser.",
+    "reset": "Start over",
     "resetDone": "Samples restored",
     "code": "See the code"
   },
