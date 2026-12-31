@@ -59,3 +59,9 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **Testes que mudaram:** três da demonstração procuravam os textos antigos da faixa e do botão. O que verificam é o mesmo.
 - **PR:** https://github.com/jpp-works/open-timelogger/pull/12.
 - **Pendente:** ver num telemóvel a sério, sobretudo o menu com o teclado aberto.
+
+### 2026-12-31 · 🟢 Ajuste · Vídeo de apresentação no topo do README
+
+- **O que mudou:** o README abre com um vídeo de 28 segundos, em inglês e com dados inventados, para se perceber logo para que serve a aplicação. A imagem dos custos do mês desceu para «What it does». A app não muda.
+- **PR:** https://github.com/jpp-works/open-timelogger/pull/13.
+- **Pendente:** nada.
