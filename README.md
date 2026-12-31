@@ -4,7 +4,7 @@ A small web app to log your hours by project and know what to invoice: a stopwat
 
 **[Try the demo](https://jpp-works.github.io/open-timelogger/)**: it opens without signing up, with made-up data. Everything stays in your browser.
 
-![Costs of a month, with the hours of each day by project](docs/images/month-en.png)
+<!-- video: drop timelogger.mp4 here, in place of this line -->
 
 The interface comes in Portuguese and English, on phones and computers. It is one of a set of small tools with the same look, with [Open Transcriber](https://github.com/jpp-works/open-transcriber).
 
@@ -18,6 +18,10 @@ The interface comes in Portuguese and English, on phones and computers. It is on
 - **Invoiced periods** are closed: their hours and price do not change unless you reopen them.
 - **Costs** by day, week, month or billing period, with charts, and a CSV file to go with the invoice.
 - **Accounts:** by invitation. Each person sees only their own hours, administrators included. Anyone can export everything they have, or delete their account.
+
+The costs of a month, with the hours of each day by project:
+
+![Costs of a month, with the hours of each day by project](docs/images/month-en.png)
 
 Prices are in euros. The seconds of a period are added, rounded to hours with two decimals and then multiplied by the price.
 
