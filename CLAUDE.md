@@ -19,7 +19,7 @@ A web app to log hours by project, with adjustable billing periods and what each
 
 ## Interface
 
-- Design system: the tokens in `app/globals.css`, the same as Open Transcriber's, plus the project colours. No loose colours, radii or shadows.
+- Design system: the tokens in `app/globals.css`, the same as Open Transcriber's except the accent colour (purple here, navy blue there), plus the project colours. No loose colours, radii or shadows.
 - No interface text in the code: everything in `messages/pt.json` and `messages/en.json`.
 - Phone first: nothing wider than the screen, 40 px or more to press. Colour is never the only clue.
 

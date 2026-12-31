@@ -65,3 +65,10 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **O que mudou:** o README abre com um vídeo de 28 segundos, em inglês e com dados inventados, para se perceber logo para que serve a aplicação. A imagem dos custos do mês desceu para «What it does». A app não muda.
 - **PR:** https://github.com/jpp-works/open-timelogger/pull/13.
 - **Pendente:** nada.
+
+### 2026-12-31 · 🟢 Ajuste · Cor própria: roxo
+
+- **O que mudou:** o azul-escuro que as três aplicações partilhavam passou aqui a roxo, para se perceber logo em qual se está. Muda no logótipo, nos botões principais, no menu ativo, nos links, na faixa da demonstração, nos emails e nos ícones. As cores dos projetos e as de erro, aviso e aprovado ficam iguais.
+- **A saber:** a versão para o PC só muda de cor quando for atualizada. O vídeo do README ainda está em azul.
+- **Decisão do João:** a paleta, uma cor por aplicação, e juntar assim que os testes passem.
+- **PR:** https://github.com/jpp-works/open-timelogger/pull/14.

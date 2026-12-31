@@ -28,7 +28,7 @@ function compose(
     code ? p(code, "font:600 30px/40px monospace;letter-spacing:.2em") : ""
   }${
     button
-      ? `<p style="margin:0 0 16px"><a href="${escape(button.url)}" style="display:inline-block;padding:12px 22px;border-radius:99px;background:#182C54;color:#fff;font-weight:600;text-decoration:none">${escape(button.label)}</a></p>${p(button.url, "font-size:12px;color:#5C626E;word-break:break-all")}`
+      ? `<p style="margin:0 0 16px"><a href="${escape(button.url)}" style="display:inline-block;padding:12px 22px;border-radius:99px;background:#55307F;color:#fff;font-weight:600;text-decoration:none">${escape(button.label)}</a></p>${p(button.url, "font-size:12px;color:#5C626E;word-break:break-all")}`
       : ""
   }${p(note, "margin:0;font-size:13px;color:#5C626E")}</div></body></html>`;
   return { html, text: [title, text, code ?? button?.url, note].filter(Boolean).join("\n\n") };

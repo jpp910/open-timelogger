@@ -94,14 +94,14 @@ function Tabs() {
               "max-md:h-12 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:rounded-md max-md:text-[11px] max-md:leading-4",
               // Looks 36 px high, as in Open Transcriber, and takes 40 px to press.
               "md:relative md:h-9 md:rounded-full md:px-4 md:after:absolute md:after:inset-x-0 md:after:-inset-y-0.5 md:hover:bg-muted",
-              active && "font-bold text-primary md:bg-blue-tint md:hover:bg-blue-tint",
+              active && "font-bold text-primary md:bg-primary-tint md:hover:bg-primary-tint",
             )}
           >
             <span
               aria-hidden
               className={cn(
                 "inline-flex h-7 w-14 items-center justify-center rounded-full md:hidden",
-                active && "bg-blue-tint",
+                active && "bg-primary-tint",
               )}
             >
               <Icon className="size-[18px]" strokeWidth={1.75} />
