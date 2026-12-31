@@ -442,8 +442,9 @@
     }
   },
   "Demo": {
-    "banner": "Demonstração com dados inventados. O que fizer aqui fica só neste browser.",
-    "reset": "Repor os exemplos",
+    "tag": "Demonstração",
+    "banner": "Dados de exemplo, só neste browser.",
+    "reset": "Recomeçar",
     "resetDone": "Exemplos repostos",
     "code": "Ver o código"
   },

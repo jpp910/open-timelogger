@@ -51,7 +51,7 @@ export function Screen({
   return (
     <main
       id="content"
-      className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 pt-5 pb-16 md:px-8 md:pt-8"
+      className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-(--page-margin) pt-5 pb-16 max-md:pb-[calc(var(--tab-bar)+24px)] md:pt-8"
     >
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <h1 className="text-display">{title}</h1>

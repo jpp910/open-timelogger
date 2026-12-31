@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addHours,
   checkScreen,
@@ -25,7 +25,7 @@ test("abre sem login, com exemplos, e não envia nada para fora", async ({ page 
     if (r.method() !== "GET") outside.push(`${r.method()} ${r.url()}`);
   });
   await open(page);
-  await expect(page.getByText("Demonstração com dados inventados")).toBeVisible();
+  await expect(page.getByText("Dados de exemplo, só neste browser.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Horas", level: 1 })).toBeVisible();
   for (const name of ["Projetos", "Custos"]) await page.getByRole("link", { name }).click();
   await expect(page.getByRole("img", { name: /Gráfico/ })).toBeVisible();
@@ -66,7 +66,7 @@ test("fica guardado ao recarregar; repor os exemplos começa de novo", async ({ 
   await expect(page.getByRole("timer")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("timer")).toBeVisible();
-  await page.getByRole("button", { name: "Repor os exemplos" }).click();
+  await page.getByRole("button", { name: "Recomeçar" }).click();
   await toast(page, "Exemplos repostos");
   await expect(page.getByRole("button", { name: "Iniciar" })).toBeVisible();
 });
@@ -95,7 +95,7 @@ test("todos os ecrãs: acessíveis e sem nada fora da largura", async ({ page })
 
 test("um aviso não tapa os botões e desaparece mesmo com o ponteiro em cima", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Repor os exemplos" }).click();
+  await page.getByRole("button", { name: "Recomeçar" }).click();
   const notice = page.locator("[data-kind=done]");
   await expect(notice).toBeVisible();
   // Until it stops moving.
@@ -109,4 +109,105 @@ test("um aviso não tapa os botões e desaparece mesmo com o ponteiro em cima", 
   );
   expect(under).toBe(true);
   await expect(notice).toBeHidden({ timeout: 8_000 });
+});
+
+const nav = (page: Page) => page.getByRole("navigation");
+const banner = (page: Page) => page.getByRole("region", { name: /^Demo/ });
+const box = async (what: Locator) => (await what.boundingBox())!;
+const start = async (page: Page) => {
+  await page.getByLabel("O que está a fazer?").fill("A contar");
+  await page.getByRole("button", { name: "Iniciar" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+};
+
+test("no telemóvel o menu fica em baixo e não tapa o fim da página nem os avisos", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === "computador", "Só no telemóvel.");
+  for (const width of [360, 393]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const route of ["hours", "projects", "costs?view=month"]) {
+      await open(page, `#/${route}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(nav(page).getByRole("link")).toHaveText(["Horas", "Projetos", "Custos"]);
+      await expect(nav(page).locator("[aria-current=page]")).toHaveCount(1);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const bar = await box(nav(page));
+      expect(bar.y + bar.height).toBeCloseTo(700, 0);
+      expect(bar.width).toBeCloseTo(width, 0);
+      const last = await box(page.locator("main > :last-child"));
+      expect(last.y + last.height, route).toBeLessThan(bar.y);
+    }
+  }
+  await page.getByRole("button", { name: "Recomeçar" }).click();
+  await toast(page, "Exemplos repostos");
+  await page.waitForTimeout(600);
+  const notice = await box(page.locator("[data-kind=done]"));
+  expect(notice.y + notice.height).toBeLessThan((await box(nav(page))).y);
+});
+
+test("com o teclado do telemóvel aberto, o menu sai da frente e volta depois", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === "computador", "Só no telemóvel.");
+  await open(page);
+  const keyboard = (height: number) =>
+    page.evaluate((height) => {
+      const visible = window.innerHeight - height;
+      Object.defineProperty(window.visualViewport, "height", {
+        value: visible,
+        configurable: true,
+      });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    }, height);
+  await page.getByLabel("O que está a fazer?").click();
+  await expect(nav(page)).toBeVisible();
+  await keyboard(300);
+  await expect(nav(page)).toBeHidden();
+  await keyboard(0);
+  await expect(nav(page)).toBeVisible();
+});
+
+test("a faixa fica por baixo do topo; ao deslizar ficam o topo e o cronómetro", async ({
+  page,
+}, info) => {
+  const widths = info.project.name === "computador" ? [768, 1280] : [360, 393];
+  await open(page);
+  await start(page);
+  await openTab(page, "Custos");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const [top, timer] = [page.getByRole("banner"), page.getByRole("region", { name: /contar/ })];
+    const bar = await box(top);
+    expect(bar.width).toBeCloseTo(width, 0);
+    const demo = await box(banner(page));
+    expect(demo.y).toBeCloseTo(bar.y + bar.height, 0);
+    // A single line.
+    expect(demo.height).toBeLessThan(45);
+    expect((await box(timer)).y).toBeCloseTo(demo.y + demo.height, 0);
+
+    await page.evaluate(() => window.scrollTo(0, 300));
+    expect((await box(top)).y).toBeCloseTo(0, 0);
+    // One pixel under the line of the top bar.
+    expect(Math.abs((await box(timer)).y - bar.height)).toBeLessThanOrEqual(1);
+    await expect(banner(page)).not.toBeInViewport();
+  }
+});
+
+test("«Recomeçar» está no topo do telemóvel e na faixa do computador, uma só vez", async ({
+  page,
+}, info) => {
+  await open(page);
+  const place = info.project.name === "computador" ? banner(page) : page.getByRole("banner");
+  const reset = page.getByRole("button", { name: "Recomeçar" });
+  await expect(reset).toHaveCount(1);
+  const { width, height } = await box(place.getByRole("button", { name: "Recomeçar" }));
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(40);
+  await start(page);
+  await reset.click();
+  await toast(page, "Exemplos repostos");
+  await expect(page.getByRole("button", { name: "Iniciar" })).toBeVisible();
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(1);
 });

@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 // Segmented button group (PT/EN switcher): secondary background, the selected one in card.
-// 40 px high, to press with a finger.
+// Looks 28 px high, as in Open Transcriber; each button takes 40 px, to press with a finger.
 export function SegmentedControl<T extends string>({
   label,
   value,
@@ -23,7 +23,10 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn("inline-flex gap-0.5 rounded-full bg-secondary p-[3px]", className)}
+      className={cn(
+        "inline-flex h-[34px] items-center gap-0.5 rounded-full bg-secondary px-[3px]",
+        className,
+      )}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -34,12 +37,16 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             disabled={disabled}
             onClick={() => !active && onChange(option.value)}
-            className={cn(
-              "h-10 min-w-11 rounded-full px-2.5 text-xs font-semibold text-foreground transition-colors duration-(--duration-fast) ease-out",
-              active ? "bg-card" : "bg-transparent hover:bg-card/60",
-            )}
+            className="group/option flex h-10 items-center outline-none"
           >
-            {option.label}
+            <span
+              className={cn(
+                "inline-flex h-7 min-w-10 items-center justify-center rounded-full px-2.5 text-xs font-semibold text-foreground transition-colors duration-(--duration-fast) ease-out group-focus-visible/option:ring-3 group-focus-visible/option:ring-ring/50",
+                active ? "bg-card" : "bg-transparent group-hover/option:bg-card/60",
+              )}
+            >
+              {option.label}
+            </span>
           </button>
         );
       })}
