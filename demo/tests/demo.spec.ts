@@ -194,8 +194,9 @@ test("a faixa fica por baixo do topo; ao deslizar ficam o topo e o cronómetro",
     expect(bar.width).toBeCloseTo(width, 0);
     const demo = await box(banner(page));
     expect(demo.y).toBeCloseTo(bar.y + bar.height, 0);
-    // A single line.
-    expect(demo.height).toBeLessThan(45);
+    // A single line; on a computer, the heights of Open Transcriber.
+    if (width < 768) expect(demo.height).toBeLessThan(45);
+    else expect([bar.height, demo.height]).toEqual([64, 51]);
     expect((await box(timer)).y).toBeCloseTo(demo.y + demo.height, 0);
 
     await page.evaluate(() => window.scrollTo(0, 300));

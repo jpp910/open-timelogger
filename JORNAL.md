@@ -54,7 +54,7 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 
 ### 2026-12-31 · 🟡 Normal · Aspeto comum das três aplicações
 
-- **O que mudou:** o topo ocupa a largura toda e mostra sempre o nome. No telemóvel, Horas, Projetos e Custos passaram para uma barra em baixo, com ícones, que sai da frente quando o teclado abre. A faixa da demonstração fica por baixo do topo, numa linha, e «Recomeçar» é um ícone no topo do telemóvel. O seletor PT/EN ficou igual ao do Open Transcriber. Vale para o servidor, a demonstração e a versão para o PC, que só muda quando for atualizada.
+- **O que mudou:** o topo ocupa a largura toda e mostra sempre o nome. No telemóvel, Horas, Projetos e Custos passaram para uma barra em baixo, com ícones, que sai da frente quando o teclado abre. A faixa da demonstração fica por baixo do topo, numa linha, e «Recomeçar» é um ícone no topo do telemóvel. O seletor PT/EN ficou igual ao do Open Transcriber e, no computador, o topo, a faixa e o menu têm as mesmas alturas que lá. Vale para o servidor, a demonstração e a versão para o PC, que só muda quando for atualizada.
 - **Ao deslizar:** ficam fixos o topo e o cronómetro a contar; a faixa sai com a página.
 - **Testes que mudaram:** três da demonstração procuravam os textos antigos da faixa e do botão. O que verificam é o mesmo.
 - **PR:** à espera do PR.

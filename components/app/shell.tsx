@@ -38,14 +38,14 @@ export function Shell({
   const pathname = usePathname() as AppPathname;
   return (
     <>
-      <header className="sticky top-0 z-30 border-b bg-card">
+      <header className="sticky top-0 z-30 border-b bg-card md:h-16">
         <a
           href="#content"
           className="sr-only z-50 rounded-md bg-card p-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           {t("skip")}
         </a>
-        <div className="flex h-14 items-center gap-2 px-(--page-margin) md:gap-4">
+        <div className="flex h-14 items-center gap-2 px-(--page-margin) md:h-full md:gap-4">
           <Link
             href="/hours"
             aria-label="timelogger"
@@ -92,7 +92,8 @@ function Tabs() {
             className={cn(
               "flex items-center font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               "max-md:h-12 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:rounded-md max-md:text-[11px] max-md:leading-4",
-              "md:h-10 md:rounded-full md:px-4 md:hover:bg-muted",
+              // Looks 36 px high, as in Open Transcriber, and takes 40 px to press.
+              "md:relative md:h-9 md:rounded-full md:px-4 md:after:absolute md:after:inset-x-0 md:after:-inset-y-0.5 md:hover:bg-muted",
               active && "font-bold text-primary md:bg-blue-tint md:hover:bg-blue-tint",
             )}
           >
@@ -125,7 +126,7 @@ function TimerBar() {
     <div
       role="region"
       aria-label={t("timer")}
-      className="sticky top-14 z-20 border-b bg-green-tint"
+      className="sticky top-14 z-20 border-b bg-green-tint md:top-16"
     >
       <div className="mx-auto flex h-12 max-w-[1120px] items-center gap-3 px-(--page-margin)">
         <Num className="text-success-strong">{seconds === null ? "" : clock(seconds)}</Num>

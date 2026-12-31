@@ -109,7 +109,7 @@ function Banner({ onReset }: { onReset: () => void }) {
     <div
       role="region"
       aria-label={t("tag")}
-      className="flex items-center justify-center gap-x-4 border-b bg-status-tint px-(--page-margin) text-sm max-md:justify-between max-md:gap-x-3 max-md:text-xs"
+      className="flex items-center justify-center gap-x-4 border-b bg-status-tint px-(--page-margin) text-sm md:h-[51px] max-md:justify-between max-md:gap-x-3 max-md:text-xs"
     >
       <span className="inline-flex h-5 items-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground max-md:hidden">
         {t("tag")}
