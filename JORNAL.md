@@ -63,5 +63,5 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 ### 2026-12-31 · 🟢 Ajuste · Vídeo de apresentação no topo do README
 
 - **O que mudou:** o README abre com um vídeo de 28 segundos, em inglês e com dados inventados, para se perceber logo para que serve a aplicação. A imagem dos custos do mês desceu para «What it does». A app não muda.
-- **PR:** por abrir.
+- **PR:** https://github.com/jpp-works/open-timelogger/pull/13.
 - **Pendente:** nada.
