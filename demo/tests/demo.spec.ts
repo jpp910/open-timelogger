@@ -131,12 +131,15 @@ test("no telemóvel o menu fica em baixo e não tapa o fim da página nem os avi
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(nav(page).getByRole("link")).toHaveText(["Horas", "Projetos", "Custos"]);
       await expect(nav(page).locator("[aria-current=page]")).toHaveCount(1);
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const bar = await box(nav(page));
       expect(bar.y + bar.height).toBeCloseTo(700, 0);
       expect(bar.width).toBeCloseTo(width, 0);
-      const last = await box(page.locator("main > :last-child"));
-      expect(last.y + last.height, route).toBeLessThan(bar.y);
+      // Again while the page still grows with the hours that arrive.
+      await expect(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const last = await box(page.locator("main > :last-child"));
+        expect(last.y + last.height, route).toBeLessThan(bar.y);
+      }).toPass({ timeout: 5_000 });
     }
   }
   await page.getByRole("button", { name: "Recomeçar" }).click();
@@ -165,6 +168,14 @@ test("com o teclado do telemóvel aberto, o menu sai da frente e volta depois", 
   await keyboard(300);
   await expect(nav(page)).toBeHidden();
   await keyboard(0);
+  await expect(nav(page)).toBeVisible();
+
+  // Other browsers make the whole window smaller.
+  const { width, height } = page.viewportSize()!;
+  await page.evaluate(() => Reflect.deleteProperty(window.visualViewport!, "height"));
+  await page.setViewportSize({ width, height: height - 300 });
+  await expect(nav(page)).toBeHidden();
+  await page.setViewportSize({ width, height });
   await expect(nav(page)).toBeVisible();
 });
 

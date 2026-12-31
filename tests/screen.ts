@@ -66,6 +66,16 @@ export async function downloadCsv(page: Page) {
   };
 }
 
+/** On a phone the three areas are at the bottom, whole. Only the demo has a banner. */
+export async function checkPhoneTabs(page: Page) {
+  await page.setViewportSize({ width: 393, height: 700 });
+  const bar = (await page.getByRole("navigation").boundingBox())!;
+  expect(bar.y + bar.height).toBeCloseTo(700, 0);
+  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(3);
+  await expect(page.getByRole("banner").getByText("timelogger")).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Demo/ })).toHaveCount(0);
+}
+
 /** Automatic accessibility check, nothing wider than the screen, and nothing small to press. */
 export async function checkScreen(page: Page, where: string) {
   // Half-faded text would count as low contrast.

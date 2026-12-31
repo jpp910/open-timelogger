@@ -2,7 +2,14 @@ import { cpSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
-import { addHours, chooseProject, createProject, figure, openTab } from "../../tests/screen";
+import {
+  addHours,
+  checkPhoneTabs,
+  chooseProject,
+  createProject,
+  figure,
+  openTab,
+} from "../../tests/screen";
 import { readActive } from "../config";
 import { lockUpdate } from "../lock";
 import { stepsOf } from "../program";
@@ -126,6 +133,12 @@ test("os avisos são acessíveis e nada sai da largura do ecrã", async ({ app, 
   await app.launch("stop");
   await expect(page.getByRole("alert").first()).toBeVisible({ timeout: 15_000 });
   await check();
+});
+
+test("numa janela estreita o menu fica em baixo e não há faixa da demo", async ({ app, page }) => {
+  await app.launch("open");
+  await page.goto(app.url);
+  await checkPhoneTabs(page);
 });
 
 /** A new version in a folder, with a change in its program. */

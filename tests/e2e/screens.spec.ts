@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkScreen, dialog, watchProblems } from "../screen";
+import { checkPhoneTabs, checkScreen, dialog, watchProblems } from "../screen";
 import { emailOf } from "./constants";
 import { signIn } from "./helpers";
 
@@ -61,4 +61,13 @@ test("a mesma semana dá o mesmo total nos custos e na tabela do gráfico", asyn
     .locator("..")
     .textContent();
   expect(minutes(total!)).toBe(sum);
+});
+
+test("no telemóvel o menu fica em baixo, a conta no topo e não há faixa da demo", async ({
+  page,
+}, info) => {
+  await signIn(page, emailOf("screens", info.project.name));
+  await checkPhoneTabs(page);
+  await page.getByRole("banner").getByRole("button", { name: "Menu da conta" }).click();
+  await expect(page.getByRole("menuitem", { name: "Conta" })).toBeVisible();
 });
