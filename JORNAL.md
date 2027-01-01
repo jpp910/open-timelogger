@@ -72,3 +72,9 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 - **A saber:** a versão para o PC só muda de cor quando for atualizada. O vídeo do README ainda está em azul.
 - **Decisão do João:** a paleta, uma cor por aplicação, e juntar assim que os testes passem.
 - **PR:** https://github.com/jpp-works/open-timelogger/pull/14.
+
+### 2027-01-01 · 🟢 Ajuste · Vídeo do README na cor nova
+
+- **O que mudou:** o vídeo no topo do README passou a roxo, a cor da aplicação. A história, o som e os dados inventados são os mesmos. A app não muda.
+- **PR:** https://github.com/jpp-works/open-timelogger/pull/15, por juntar.
+- **Testes:** só muda texto, por isso correm apenas as verificações do GitHub. A página mostra o leitor de vídeo no sítio certo.
