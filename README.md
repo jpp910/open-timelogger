@@ -4,7 +4,7 @@ A small web app to log your hours by project and know what to invoice: a stopwat
 
 **[Try the demo](https://jpp-works.github.io/open-timelogger/)**: it opens without signing up, with made-up data. Everything stays in your browser.
 
-https://github.com/user-attachments/assets/f04a68ef-6615-4579-845f-67e0fd6ac279
+https://github.com/user-attachments/assets/242f2e0a-6608-41d0-880f-3281666a5372
 
 The interface comes in Portuguese and English, on phones and computers. It is one of a set of small tools with the same look, with [Open Transcriber](https://github.com/jpp-works/open-transcriber).
 
