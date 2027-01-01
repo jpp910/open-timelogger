@@ -76,5 +76,5 @@ Diário das alterações deste projeto, escrito pelo agente no fim de cada taref
 ### 2027-01-01 · 🟢 Ajuste · Vídeo do README na cor nova
 
 - **O que mudou:** o vídeo no topo do README passou a roxo, a cor da aplicação. A história, o som e os dados inventados são os mesmos. A app não muda.
-- **PR:** https://github.com/jpp-works/open-timelogger/pull/15, por juntar.
+- **PR:** https://github.com/jpp-works/open-timelogger/pull/15.
 - **Testes:** só muda texto, por isso correm apenas as verificações do GitHub. A página mostra o leitor de vídeo no sítio certo.
